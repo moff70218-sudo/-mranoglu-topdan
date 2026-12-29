@@ -9,15 +9,15 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
 header{background:#172554;color:white;padding:18px}
-header h2{margin:0}
+başlık h2{kenar boşluğu:0}
 main{max-width:1000px;margin:auto;padding:16px}
 .panel{background:white;padding:16px;border-radius:12px;margin-bottom:16px}
 input,select,button,textarea{
- width:100%;padding:12px;margin:6px 0;
+ genişlik:%100; dolgu:12px; kenar boşluğu:6px 0;
  border:1px solid #cbd5e1;border-radius:7px;font-size:15px
 }
 textarea{min-height:75px;resize:vertical}
-button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+button{background:#2563eb;color:white;border:0;fond-weight:bold;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
 .secondary{background:#475569}
 .danger{background:#b91c1c}
@@ -25,15 +25,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .warning{background:#b45309}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
-.product,.record,.supplier{
+.ürün, .kayıt, .tedarikçi {
  border-bottom:1px solid #e2e8f0;padding:12px 0
 }
 .small{font-size:13px;color:#64748b}
-.hidden{display:none!important}
+.hidden{görüntüleme:yok!önemli}
 .message{overflow-wrap:anywhere;font-size:14px}
 .total{font-size:20px;font-weight:bold;margin:12px 0}
 .nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.nav button{font-size:13px;padding:11px 5px}
+.nav düğmesi {font-size:13px;padding:11px 5px}
 .nav button.active{background:#172554}
 .line{background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;margin:8px 0}
 .status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e2e8f0;font-size:12px}
@@ -49,14 +49,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <body>
 <header>
 <h2>TopdanSatış</h2>
-<p>Mal uçotu və topdan satış sistemi</p>
+<p>Mal uçotu ve topdan satış sistemi</p>
 </header>
 
 <main>
 <div class="panel" id="login">
 <h3>Hesaba giriş</h3>
-<input id="email" type="email" placeholder="E-poçt">
-<input id="password" type="password" placeholder="Şifrə">
+<input id="email" type="email" placeholder="E-posta">
+<input id=”şifre” type=”şifre” placeholder=”Şifrə”>
 <button id="loginBtn">Daxil ol</button>
 <p id="loginMessage" class="message"></p>
 </div>
@@ -65,7 +65,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="panel">
 <p id="userInfo"></p>
-<p>İş sahəsi: İmranoglu topdan satış</p>
+<p>İş sahəsi: İmranoğlu topdan satış</p>
 <button class="secondary" id="logoutBtn">Hesabdan çıx</button>
 </div>
 
@@ -73,17 +73,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="nav">
 <button class="active" data-page="productsPage">Mallar</button>
 <button data-page="suppliersPage">Təchizatçılar</button>
-<button data-page="purchasePage">Yeni alış</button>
+<button data-page="purchasePage">Yeni al</button>
 <button data-page="purchasesPage">Alış qaimələri</button>
 </div>
 </div>
 
-<!-- MALLAR -->
+<!-- MALL -->
 <section id="productsPage">
 <div class="panel">
-<h3 id="formTitle">Yeni mal əlavə et</h3>
-<input id="name" placeholder="Malın adı">
-<input id="sku" placeholder="Malın kodu">
+<h3 id="formTitle">Yeni mal ve hizmet</h3>
+<input id = "name" placeholder = "Mali adı">
+<input id = "sku" placeholder = "Malın kodu">
 <div class="row">
 <select id="unit">
 <option value="ədəd">Ədəd</option>
@@ -93,19 +93,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <option value="metr">Metr</option>
 <option value="dəst">Dəst</option>
 </select>
-<input id="purchasePrice" type="number" min="0" step="0.01" placeholder="Alış qiyməti">
+<input id = "purchasePrice" type = "number" min = "0" step = "0.01" placeholder = "Alış qiyməti">
 </div>
-<input id="salePrice" type="number" min="0" step="0.01" placeholder="Satış qiyməti">
+<input id = "salePrice" type = "number" min = "0" step = "0.01" placeholder = "Satış qiyməti">
 <button id="addBtn">Malı yadda saxla</button>
-<button id="cancelEditBtn" class="secondary hidden">Redaktədən imtina et</button>
+<button id="cancelEditBtn" class="ikincil gizli">İkincil düzenlemeyi yapın</button>
 <p id="message" class="message"></p>
 </div>
 
 <div class="panel">
 <h3>Aktiv mallar</h3>
-<input id="search" placeholder="Mal adı və ya kodu ilə axtar">
-<button class="secondary" id="refreshBtn">Siyahını yenilə</button>
-<div id="products">Mallar yüklənir...</div>
+<input id = "search" placeholder = "Mal adı ve kodu ilə axtar">
+<button class="secondary" id="refreshBtn">Siyahını yenile</button>
+<div id="products">Mallar yüklemelənir...</div>
 </div>
 
 <div class="panel">
@@ -118,7 +118,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <section id="suppliersPage" class="hidden">
 <div class="panel">
 <h3>Yeni təchizatçı</h3>
-<input id="supplierName" placeholder="Təchizatçının adı">
+<input id='supplierName'' placeholder='Təchizatçının adı'>
 <input id="supplierPhone" placeholder="Telefon">
 <input id="supplierAddress" placeholder="Ünvan">
 <textarea id="supplierNotes" placeholder="Qeyd"></textarea>
@@ -144,26 +144,26 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </select>
 
 <label class="small">Qaimə nömrəsi</label>
-<input id="invoiceNo" placeholder="Məsələn: AL-001">
+<input id = "invoiceNo" placeholder = "Örnek: AL-001">
 
 <label class="small">Qaimə tarixi</label>
 <input id="invoiceDate" type="date">
 
 <label class="small">Qeyd</label>
-<textarea id="purchaseNotes" placeholder="Əlavə məlumat"></textarea>
+<textarea id = "purchaseNotes" placeholder = "Əlavə məlumat"></textarea>
 </div>
 
 <div class="panel">
-<h3>Qaiməyə mal əlavə et</h3>
+<h3>Qaiməyə mal əlavə ve</h3>
 
 <label class="small">Mal</label>
 <select id="purchaseProduct">
-<option value="">Əvvəlcə mal seç</option>
+<option value="">iyi bir seçim</option>
 </select>
 
 <div class="row">
 <input id="purchaseQuantity" type="number" min="0.001" step="0.001" placeholder="Miqdar">
-<input id="purchaseUnitPrice" type="number" min="0" step="0.01" placeholder="Vahid alış qiyməti">
+<input id = "purchaseUnitPrice" type = "number" min = "0" step = "0.01" placeholder = "Vahid alış qiyməti">
 </div>
 
 <button id="addPurchaseLineBtn">Qaiməyə əlavə et</button>
@@ -172,9 +172,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="panel">
 <h3>Qaimə məhsulları</h3>
-<div id="purchaseLines">Hələ məhsul əlavə edilməyib.</div>
-<div class="total" id="purchaseTotal">Cəmi: 0.00 AZN</div>
-<button id="savePurchaseBtn" class="success">Qaiməni qaralama kimi yadda saxla</button>
+<div id="purchaseLines">Merhaba, teşekkürler edilməyib.</div>
+<div class="total" id="purchaseTotal">Cəmi: 0,00 AZN</div>
+<button id="savePurchaseBtn" class="success">Kimi ya da saxla'yı karalama</button>
 <p id="purchaseMessage" class="message"></p>
 </div>
 </section>
@@ -184,7 +184,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="panel">
 <h3>Alış qaimələri</h3>
 <button class="secondary" id="refreshPurchasesBtn">Siyahını yenilə</button>
-<div id="purchases">Yüklənir...</div>
+<div id="purchases">Satın al...</div>
 </div>
 </section>
 
@@ -196,14 +196,14 @@ import { supabase } from "./supabase.js";
 
 const WORKSPACE_ID = "e9b245e6-f51b-4266-a3cb-34a3f1a5237e";
 
-let products = [];
-let archived = [];
-let suppliers = [];
+ürünler = [];
+arşivlenmiş verileri [] olarak bırakalım;
+tedarikçiler = [] olsun;
 let purchaseLines = [];
 let editingId = null;
-let savingProduct = false;
-let savingSupplier = false;
-let savingPurchase = false;
+tasarrufProduct = false;
+tasarruf tedarikçisini false olarak bırak;
+savePurchase = false;
 let postingPurchases = new Set();
 
 const el = id => document.getElementById(id);
@@ -213,22 +213,22 @@ function setMessage(id,text,color="#172033"){
  el(id).style.color=color;
 }
 
-function money(value){
+fonksiyon para(değer){
  return Number(value||0).toLocaleString("az-AZ",{
   minimumFractionDigits:2,
   maximumFractionDigits:2
  });
 }
 
-function localDate(){
+localDate() fonksiyonu{
  const d=new Date();
  const offset=d.getTimezoneOffset()*60000;
  return new Date(d.getTime()-offset).toISOString().slice(0,10);
 }
 
-function makeButton(text,className,callback){
+makeButton fonksiyonu {
  const b=document.createElement("button");
- b.textContent=text;
+ b.textContent=metin;
  b.className=className||"";
  b.onclick=callback;
  return b;
@@ -241,7 +241,7 @@ document.querySelectorAll("[data-page]").forEach(button=>{
   document.querySelectorAll("[data-page]").forEach(b=>b.classList.remove("active"));
   button.classList.add("active");
 
-  document.querySelectorAll("main section").forEach(section=>{
+  document.querySelectorAll("ana bölüm").forEach(bölüm=>{
    section.classList.add("hidden");
   });
 
@@ -263,28 +263,28 @@ function resetForm(){
  el("purchasePrice").value="";
  el("salePrice").value="";
  el("unit").value="ədəd";
- el("formTitle").textContent="Yeni mal əlavə et";
+ el("formTitle").textContent="Yeni bir ürün eklendi ve";
  el("addBtn").textContent="Malı yadda saxla";
  el("cancelEditBtn").classList.add("hidden");
 }
 
 async function loadProducts(){
- el("products").textContent="Mallar yüklənir...";
+ el("ürünler").textContent="Mallar yüklənir...";
  el("archivedProducts").textContent="Yüklənir...";
 
  const {data,error}=await supabase
-  .from("products")
+  .from("ürünler")
   .select("id,name,sku,unit,purchase_price,sale_price,is_active")
   .eq("workspace_id",WORKSPACE_ID)
   .order("name");
 
- if(error){
-  el("products").textContent="Xəta: "+error.message;
+ eğer (hata){
+  el("ürünler").textContent="Xəta: "+error.message;
   el("archivedProducts").textContent="Xəta";
   return;
  }
 
- products=(data||[]).filter(p=>p.is_active);
+ ürünler=(veri||[]).filtre(p=>p.is_active);
  archived=(data||[]).filter(p=>!p.is_active);
 
  renderProducts();
@@ -292,7 +292,7 @@ async function loadProducts(){
  fillProductSelect();
 }
 
-function makeProductCard(p,isArchived){
+makeProductCard fonksiyonu(p,isArchived){
  const item=document.createElement("div");
  item.className="product";
 
@@ -304,20 +304,20 @@ function makeProductCard(p,isArchived){
  details.textContent=
   "Kod: "+(p.sku||"—")+
   " | Vahid: "+(p.unit||"—")+
-  " | Alış: "+money(p.purchase_price)+
-  " | Satış: "+money(p.sale_price);
+  " | Alış: "+para(satın alma fiyatı)+
+  " | Satış: "+para(p.indirim_fiyatı);
 
  item.append(title,details);
 
- if(isArchived){
+ eğer (Arşivlenmişse){
   item.append(makeButton("Yenidən aktivləşdir","success",()=>changeArchive(p.id,true)));
- }else{
+ }aksi takdirde{
   item.append(
    makeButton("Redaktə et","secondary",()=>editProduct(p)),
    makeButton("Arxivə göndər","danger",()=>changeArchive(p.id,false))
   );
  }
- function makeProductCard(p,isArchived){
+ makeProductCard fonksiyonu(p,isArchived){
  const item=document.createElement("div");
  item.className="product";
 
@@ -329,46 +329,46 @@ function makeProductCard(p,isArchived){
  details.textContent=
   "Kod: "+(p.sku||"—")+
   " | Vahid: "+(p.unit||"—")+
-  " | Alış: "+money(p.purchase_price)+
-  " | Satış: "+money(p.sale_price)+
+  " | Alış: "+para(satın alma fiyatı)+
+  " | Satış: "+para(p.indirim_fiyatı)+
   " | Anbar qalığı: "+
-  (p.stock_quantity===null
+  (p.stock_quantity===null)
    ? "Yüklənmədi"
    : Number(p.stock_quantity).toLocaleString("az-AZ")+
      " "+(p.unit||"ədəd"));
 
  item.append(title,details);
 
- if(isArchived){
+ eğer (Arşivlenmişse){
   item.append(makeButton("Yenidən aktivləşdir","success",()=>changeArchive(p.id,true)));
- }else{
+ }aksi takdirde{
   item.append(
    makeButton("Redaktə et","secondary",()=>editProduct(p)),
    makeButton("Arxivə göndər","danger",()=>changeArchive(p.id,false))
   );
  }
- return item;
+ öğeyi döndür;
 }
 
-function renderProducts(){
+renderProducts() fonksiyonu{
  const q=el("search").value.trim().toLowerCase();
  const filtered=products.filter(p=>
   (p.name||"").toLowerCase().includes(q)||
   (p.sku||"").toLowerCase().includes(q)
  );
 
- el("products").replaceChildren();
+ el("ürünler").replaceChildren();
 
- if(!filtered.length){
-  el("products").textContent="Aktiv mal tapılmadı.";
+ eğer (filtrelenmiş uzunluk değilse) {
+  el("products").textContent="Etkin mallara dokunulmadı.";
   return;
  }
  filtered.forEach(p=>el("products").append(makeProductCard(p,false)));
 }
 
-function renderArchived(){
+renderArchived() fonksiyonu{
  el("archivedProducts").replaceChildren();
- if(!archived.length){
+ eğer (!arşivlenmiş.uzunluk){
   el("archivedProducts").textContent="Arxivdə mal yoxdur.";
   return;
  }
@@ -382,10 +382,10 @@ function editProduct(p){
  el("unit").value=p.unit||"ədəd";
  el("purchasePrice").value=p.purchase_price;
  el("salePrice").value=p.sale_price;
- el("formTitle").textContent="Mal məlumatlarını redaktə et";
+ el("formTitle").textContent="Birçok öğeyi yeniden düzenleme ve değiştirme";
  el("addBtn").textContent="Dəyişiklikləri yadda saxla";
  el("cancelEditBtn").classList.remove("hidden");
- setMessage("message","Məlumatları dəyiş və yadda saxla.");
+ setMessage("message","Message Ayarları ve Yadda Saxla.");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -394,12 +394,12 @@ async function changeArchive(id,activate){
  if(!confirm("Bu malı "+action+" istəyirsən?"))return;
 
  const {error}=await supabase
-  .from("products")
+  .from("ürünler")
   .update({is_active:activate})
   .eq("id",id)
   .eq("workspace_id",WORKSPACE_ID);
 
- if(error){
+ eğer (hata){
   alert("Əməliyyat xətası: "+error.message);
   return;
  }
@@ -408,7 +408,7 @@ async function changeArchive(id,activate){
 }
 
 el("addBtn").onclick=async()=>{
- if(savingProduct)return;
+ eğer (ürün kaydediliyorsa) geri dön;
 
  const name=el("name").value.trim();
  const sku=el("sku").value.trim();
@@ -416,15 +416,15 @@ el("addBtn").onclick=async()=>{
  const purchase=Number(el("purchasePrice").value);
  const sale=Number(el("salePrice").value);
 
- if(!name||!sku){
-  setMessage("message","Malın adını və kodunu yaz.","#b91c1c");
+ eğer (!name||!sku){
+  setMessage("message", "Malın adını və şifreleyerek yaz.", "#b91c1c");
   return;
  }
- if(el("purchasePrice").value===""||
+ eğer (el("purchasePrice").value===""||
     el("salePrice").value===""||
     !Number.isFinite(purchase)||!Number.isFinite(sale)||
-    purchase<0||sale<0){
-  setMessage("message","Qiymətləri düzgün daxil et.","#b91c1c");
+    satın alma<0||satış<0){
+  setMessage("message", "Qiymətləri düzgün daxil et.", "#b91c1c");
   return;
  }
 
@@ -433,19 +433,19 @@ el("addBtn").onclick=async()=>{
  setMessage("message","Yadda saxlanılır...");
 
  try{
-  const values={
-   name,sku,unit,
-   purchase_price:purchase,
-   sale_price:sale
+  sabit değerler={
+   ad,sku,birim,
+   satın alma_fiyatı:satın alma,
+   satış_fiyatı:indirim
   };
 
   let result;
-  if(editingId){
+  eğer (editingId){
    result=await supabase.from("products")
     .update(values)
     .eq("id",editingId)
     .eq("workspace_id",WORKSPACE_ID);
-  }else{
+  }aksi takdirde{
    result=await supabase.from("products")
     .insert({...values,workspace_id:WORKSPACE_ID});
   }
@@ -453,11 +453,11 @@ el("addBtn").onclick=async()=>{
   if(result.error)throw result.error;
 
   resetForm();
-  setMessage("message","Məlumat uğurla yadda saxlandı.","#15803d");
+  setMessage("message", "Məlumat uğurla yadda saxlandı.", "#15803d");
   await loadProducts();
  }catch(error){
   setMessage("message","Xəta: "+error.message,"#b91c1c");
- }finally{
+ }sonunda{
   savingProduct=false;
   el("addBtn").disabled=false;
  }
@@ -470,35 +470,35 @@ el("refreshBtn").onclick=loadProducts;
 /* TƏCHİZATÇILAR */
 
 async function loadSuppliers(){
- el("suppliers").textContent="Yüklənir...";
+ el("tedarikçiler").textContent="Yüklənir...";
 
  const {data,error}=await supabase
-  .from("suppliers")
+  .from("tedarikçiler")
   .select("id,name,phone,address,notes")
   .eq("workspace_id",WORKSPACE_ID)
   .order("name");
 
- if(error){
-  el("suppliers").textContent="Xəta: "+error.message;
+ eğer (hata){
+  el("tedarikçiler").textContent="Xəta: "+error.message;
   return;
  }
 
- suppliers=data||[];
+ tedarikçiler=veri||[];
  renderSuppliers();
  fillSupplierSelect();
 }
 
-function renderSuppliers(){
- el("suppliers").replaceChildren();
+renderSuppliers() fonksiyonu{
+ el("tedarikçiler").replaceChildren();
 
- if(!suppliers.length){
-  el("suppliers").textContent="Təchizatçı yoxdur.";
+ eğer (tedarikçiler.uzunluk) ise {
+  el("tedarikçiler").textContent="Təchizatçı yoxdur.";
   return;
  }
 
- suppliers.forEach(s=>{
+ tedarikçiler.forEach(s=>{
   const item=document.createElement("div");
-  item.className="supplier";
+  item.className="tedarikçi";
 
   const name=document.createElement("strong");
   name.textContent=s.name;
@@ -511,26 +511,26 @@ function renderSuppliers(){
 
   item.append(name,details);
 
-  if(s.notes){
+  eğer (s.notes){
    const note=document.createElement("p");
    note.className="small";
    note.textContent="Qeyd: "+s.notes;
    item.append(note);
   }
 
-  el("suppliers").append(item);
+  el("tedarikçiler").append(öğe);
  });
 }
 
 el("saveSupplierBtn").onclick=async()=>{
- if(savingSupplier)return;
+ eğer (savingSupplier) geri dön;
 
  const name=el("supplierName").value.trim();
  const phone=el("supplierPhone").value.trim();
  const address=el("supplierAddress").value.trim();
  const notes=el("supplierNotes").value.trim();
 
- if(!name){
+ eğer (!isim){
   setMessage("supplierMessage","Təchizatçının adını yaz.","#b91c1c");
   return;
  }
@@ -543,23 +543,23 @@ el("saveSupplierBtn").onclick=async()=>{
   const {error}=await supabase.from("suppliers").insert({
    id:crypto.randomUUID(),
    workspace_id:WORKSPACE_ID,
-   name,phone:phone||null,
-   address:address||null,
-   notes:notes||null
+   ad,telefon:telefon||null,
+   adres:adres||null,
+   notlar:notlar||null
   });
 
-  if(error)throw error;
+  eğer hata varsa hata fırlat;
 
   el("supplierName").value="";
   el("supplierPhone").value="";
   el("supplierAddress").value="";
   el("supplierNotes").value="";
 
-  setMessage("supplierMessage","Təchizatçı əlavə edildi.","#15803d");
+  setMessage("supplierMessage","Təchizatçı əlavəlendi.","#15803d");
   await loadSuppliers();
  }catch(error){
   setMessage("supplierMessage","Xəta: "+error.message,"#b91c1c");
- }finally{
+ }sonunda{
   savingSupplier=false;
   el("saveSupplierBtn").disabled=false;
  }
@@ -567,16 +567,16 @@ el("saveSupplierBtn").onclick=async()=>{
 
 el("refreshSuppliersBtn").onclick=loadSuppliers;
 
-function fillSupplierSelect(){
+fillSupplierSelect fonksiyonu{
  const select=el("purchaseSupplier");
  select.replaceChildren();
 
  const empty=document.createElement("option");
  empty.value="";
- empty.textContent="Təchizatçı seçilməyib";
+ empty.textContent="Təchizatçı seçilmeyəyib";
  select.append(empty);
 
- suppliers.forEach(s=>{
+ tedarikçiler.forEach(s=>{
   const option=document.createElement("option");
   option.value=s.id;
   option.textContent=s.name;
@@ -586,7 +586,7 @@ function fillSupplierSelect(){
 
 /* ALIŞ QAİMƏSİ */
 
-function fillProductSelect(){
+fillProductSelect fonksiyonu{
  const select=el("purchaseProduct");
  select.replaceChildren();
 
@@ -595,7 +595,7 @@ function fillProductSelect(){
  empty.textContent="Mal seç";
  select.append(empty);
 
- products.forEach(p=>{
+ ürünler.forEach(p=>{
   const option=document.createElement("option");
   option.value=p.id;
   option.textContent=p.name+" ("+(p.sku||"kodsuz")+")";
@@ -605,16 +605,16 @@ function fillProductSelect(){
 
 el("purchaseProduct").onchange=()=>{
  const p=products.find(x=>x.id===el("purchaseProduct").value);
- if(p)el("purchaseUnitPrice").value=p.purchase_price??"";
+ if(p)el("purchaseUnitPrice").value=p.purchase_price???";
 };
 
 function renderPurchaseLines(){
  const container=el("purchaseLines");
  container.replaceChildren();
 
- if(!purchaseLines.length){
-  container.textContent="Hələ məhsul əlavə edilməyib.";
- }else{
+ eğer (!purchaseLines.length) {
+  Container.textContent="Hələ məhsul əlavə edilməyib.";
+ }aksi takdirde{
   purchaseLines.forEach((line,index)=>{
    const item=document.createElement("div");
    item.className="line";
@@ -626,8 +626,8 @@ function renderPurchaseLines(){
    details.className="small";
    details.textContent=
     money(line.quantity)+" "+line.unit+
-    " × "+money(line.unit_price)+
-    " = "+money(line.quantity*line.unit_price)+" AZN";
+    " × "+para(satır.birim_fiyatı)+
+    " = "+para(satır.miktar*satır.birim_fiyatı)+" AZN";
 
    const remove=makeButton("Sətiri sil","danger",()=>{
     purchaseLines.splice(index,1);
@@ -640,7 +640,7 @@ function renderPurchaseLines(){
  }
 
  const total=purchaseLines.reduce(
-  (sum,line)=>sum+line.quantity*line.unit_price,0
+  (toplam,satır)=>toplam+satır.miktar*satır.birim_fiyatı,0
  );
 
  el("purchaseTotal").textContent="Cəmi: "+money(total)+" AZN";
@@ -653,36 +653,36 @@ el("addPurchaseLineBtn").onclick=()=>{
 
  const product=products.find(p=>p.id===productId);
 
- if(!product){
+ eğer (!ürün){
   setMessage("lineMessage","Əvvəlcə mal seç.","#b91c1c");
   return;
  }
 
- if(el("purchaseQuantity").value===""||
-    !Number.isFinite(quantity)||quantity<=0){
-  setMessage("lineMessage","Miqdarı düzgün daxil et.","#b91c1c");
+ eğer (el("purchaseQuantity").value===""||
+    !Sayı.sonludur(miktar)||miktar<=0){
+  setMessage("lineMessage", "Miqdari düzgün daxil et.", "#b91c1c");
   return;
  }
 
- if(el("purchaseUnitPrice").value===""||
-    !Number.isFinite(unitPrice)||unitPrice<0){
-  setMessage("lineMessage","Alış qiymətini düzgün daxil et.","#b91c1c");
+ eğer (el("purchaseUnitPrice").value===""||
+    !Sayı.sonludur(birimFiyat)||birimFiyat<0){
+  setMessage("lineMessage", "Alış qiymətini düzgün daxil et.", "#b91c1c");
   return;
  }
 
  purchaseLines.push({
   product_id:product.id,
-  name:product.name,
-  unit:product.unit,
-  quantity,
-  unit_price:unitPrice
+  ad:ürünadı,
+  birim:ürün.birim,
+  miktar,
+  birim_fiyatı:birimFiyat
  });
 
  el("purchaseQuantity").value="";
  el("purchaseUnitPrice").value="";
  el("purchaseProduct").value="";
 
- setMessage("lineMessage","Mal qaiməyə əlavə edildi.","#15803d");
+ setMessage("lineMessage", "Mal qaiməyə əlavə edildi.", "#15803d");
  renderPurchaseLines();
 };
 
@@ -699,21 +699,21 @@ function resetPurchaseForm(){
 }
 
 el("savePurchaseBtn").onclick=async()=>{
- if(savingPurchase)return;
+ eğer (satın alma işlemi kaydediliyorsa) geri dön;
 
  if(!navigator.onLine){
-  setMessage("purchaseMessage","İnternet bağlantısı yoxdur. Qaralama yaratmaq üçün internet lazımdır.","#b91c1c");
+  setMessage("purchaseMessage","İnternet bağlantısı yoxdur.Qaralama yaratmaq üçün internet gereklidir.","#b91c1c");
   return;
  }
 
- if(!purchaseLines.length){
-  setMessage("purchaseMessage","Qaiməyə ən azı bir mal əlavə et.","#b91c1c");
+ eğer (!purchaseLines.length) {
+  setMessage("purchaseMessage", "Qaiməyə ən azı bir mal əlavə et.", "#b91c1c");
   return;
  }
 
  const invoiceDate=el("invoiceDate").value;
- if(!invoiceDate){
-  setMessage("purchaseMessage","Qaimə tarixini seç.","#b91c1c");
+ eğer (!faturaTarihi){
+  setMessage("purchaseMessage","Qaimə tarixini seçin.","#b91c1c");
   return;
  }
 
@@ -724,21 +724,21 @@ el("savePurchaseBtn").onclick=async()=>{
  try{
   const items=purchaseLines.map(line=>({
    product_id:line.product_id,
-   quantity:line.quantity,
+   miktar:satır.miktarı,
    unit_price:line.unit_price
   }));
 
   const {data,error}=await supabase.rpc("create_purchase_draft",{
    p_workspace_id:WORKSPACE_ID,
-   p_items:items,
+   p_items:öğeler,
    p_supplier_id:el("purchaseSupplier").value||null,
    p_invoice_no:el("invoiceNo").value.trim()||null,
    p_invoice_date:invoiceDate,
    p_notes:el("purchaseNotes").value.trim()||null
   });
 
-  if(error)throw error;
-  if(data&&data.success===false){
+  eğer hata varsa hata fırlat;
+  eğer (veri ve veri başarı === yanlış) {
    throw new Error(data.message||"Qaimə yaradılmadı.");
   }
 
@@ -749,8 +749,8 @@ el("savePurchaseBtn").onclick=async()=>{
 
   setMessage(
    "purchaseMessage",
-   "Qaimə qaralama kimi yadda saxlandı. Məbləğ: "+
-   money(createdTotal)+" AZN. ID: "+(createdId||"—"),
+   "Qaimə karalama kimi yadda saxlandı. Məbləğ: "+
+   para(oluşturulanToplam)+" AZN. ID: "+(oluşturulanId||"—"),
    "#15803d"
   );
 
@@ -758,7 +758,7 @@ el("savePurchaseBtn").onclick=async()=>{
   openPage("purchasesPage");
  }catch(error){
   setMessage("purchaseMessage","Xəta: "+error.message,"#b91c1c");
- }finally{
+ }sonunda{
   savingPurchase=false;
   el("savePurchaseBtn").disabled=false;
  }
@@ -775,7 +775,7 @@ async function loadPurchases(){
   .eq("workspace_id",WORKSPACE_ID)
   .order("created_at",{ascending:false});
 
- if(error){
+ eğer (hata){
   el("purchases").textContent="Xəta: "+error.message;
   return;
  }
@@ -784,9 +784,9 @@ async function loadPurchases(){
 }
 
 function statusName(status){
- if(status==="posted")return "Təsdiqlənib";
- if(status==="cancelled")return "Ləğv edilib";
- return "Qaralama";
+ eğer (durum == "posted") "Təsdiqlənib" döndür;
+ eğer (durum == "iptal edildi") "Ləğv edilib" döndür;
+ "Qaralama" döndür;
 }
 
 async function showPurchaseItems(purchaseId,container){
@@ -798,15 +798,15 @@ async function showPurchaseItems(purchaseId,container){
   .eq("workspace_id",WORKSPACE_ID)
   .eq("purchase_id",purchaseId);
 
- if(error){
+ eğer (hata){
   container.textContent="Xəta: "+error.message;
   return;
  }
 
  container.replaceChildren();
 
- if(!data||!data.length){
-  container.textContent="Qaimədə məhsul tapılmadı.";
+ eğer (!veri||!veri.uzunluğu){
+  Container.textContent="Qaimədə məhsul'a dokunulmadı.";
   return;
  }
 
@@ -815,10 +815,10 @@ async function showPurchaseItems(purchaseId,container){
   const item=document.createElement("p");
   item.className="small";
   item.textContent=
-   (product?.name||"Məhsul")+
+   (ürün?.adı||"Məhsul")+
    " — "+money(line.quantity)+
-   " × "+money(line.unit_price)+
-   " = "+money(line.line_total)+" AZN";
+   " × "+para(satır.birim_fiyatı)+
+   " = "+para(satır.satır_toplamı)+" AZN";
   container.append(item);
  });
 }
@@ -827,8 +827,8 @@ function renderPurchases(rows){
  const container=el("purchases");
  container.replaceChildren();
 
- if(!rows.length){
-  container.textContent="Hələ alış qaiməsi yoxdur.";
+ eğer (!satır sayısı) {
+  Container.textContent="Bu alışmayı kolaylaştırdı.";
   return;
  }
 
@@ -861,11 +861,11 @@ function renderPurchases(rows){
   detailArea.className="hidden";
 
   const detailButton=makeButton("Məhsullara bax","secondary",async()=>{
-   if(detailArea.classList.contains("hidden")){
+   eğer (detailArea.classList.contains("hidden")){
     detailArea.classList.remove("hidden");
     await showPurchaseItems(p.id,detailArea);
     detailButton.textContent="Məhsulları gizlət";
-   }else{
+   }aksi takdirde{
     detailArea.classList.add("hidden");
     detailButton.textContent="Məhsullara bax";
    }
@@ -873,8 +873,8 @@ function renderPurchases(rows){
 
   item.append(title,status,details,total,paid,detailButton,detailArea);
 
-  if(p.status==="draft"){
-   const postButton=makeButton("FIFO ilə təsdiqlə","success",()=>postPurchase(p.id));
+  eğer (p.status==="draft"){
+   const postButton=makeButton("FIFO ile ilgili bilgi", "başarı",()=>postPurchase(p.id));
    item.append(postButton);
   }
 
@@ -888,22 +888,22 @@ function getPurchaseOperationId(purchaseId){
  const key="topdansatis_purchase_operation_"+purchaseId;
 
  let id=localStorage.getItem(key);
- if(!id){
+ eğer (!id){
   id=crypto.randomUUID();
   localStorage.setItem(key,id);
  }
- return id;
+ kimliği döndür;
 }
 
 async function postPurchase(purchaseId){
  if(postingPurchases.has(purchaseId))return;
 
  if(!navigator.onLine){
-  alert("FIFO ilə təsdiqləmə üçün internet bağlantısı lazımdır.");
+  alarm("FIFO ilə təsdiqləmə üçün internet bağlantısına ihtiyaç vardır.");
   return;
  }
 
- if(!confirm("Bu qaiməni təsdiqləmək və malları FIFO ilə anbara daxil etmək istəyirsən?"))return;
+ if(!confirm("Bu, FIFO ile anbara daxil etmək istəyirsən?"))return;
 
  postingPurchases.add(purchaseId);
  await loadPurchases();
@@ -916,19 +916,19 @@ async function postPurchase(purchaseId){
    p_purchase_id:purchaseId
   });
 
-  if(error)throw error;
-  if(data&&data.success===false){
+  eğer hata varsa hata fırlat;
+  eğer (veri ve veri başarı === yanlış) {
    throw new Error(data.message||"Qaimə təsdiqlənmədi.");
   }
 
   localStorage.removeItem("topdansatis_purchase_operation_"+purchaseId);
 
-  alert("Qaimə uğurla təsdiqləndi. Mallar FIFO ilə anbara daxil edildi.");
+  alarm("Qaimə uğurla təsdiqləndi. Mallar FIFO ilə anbara daxil edildi.");
   await loadPurchases();
  }catch(error){
   alert("Təsdiqləmə xətası: "+error.message);
   await loadPurchases();
- }finally{
+ }sonunda{
   postingPurchases.delete(purchaseId);
  }
 }
@@ -956,28 +956,28 @@ el("loginBtn").onclick=async()=>{
  const email=el("email").value.trim();
  const password=el("password").value;
 
- if(!email||!password){
-  setMessage("loginMessage","E-poçt və şifrəni daxil et.","#b91c1c");
+ eğer (!e-posta||!şifre){
+  setMessage("loginMessage", "E-poçt ve şifrəni daxil et.", "#b91c1c");
   return;
  }
 
  el("loginBtn").disabled=true;
- setMessage("loginMessage","Giriş yoxlanılır...");
+ setMessage("loginMessage", "Giriş yoxlanılır...");
 
  try{
   const {data,error}=await supabase.auth.signInWithPassword({email,password});
-  if(error)throw error;
+  eğer hata varsa hata fırlat;
   await openApp(data.user);
  }catch(error){
-  setMessage("loginMessage","Giriş xətası: "+error.message,"#b91c1c");
- }finally{
+  setMessage("loginMessage"); Giriş xətası: "+error.message,"#b91c1c");
+ }sonunda{
   el("loginBtn").disabled=false;
  }
 };
 
 el("logoutBtn").onclick=async()=>{
  const {error}=await supabase.auth.signOut();
- if(error){
+ eğer (hata){
   alert(error.message);
   return;
  }
