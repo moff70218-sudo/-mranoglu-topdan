@@ -3,117 +3,37 @@
 <html lang="az">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TopdanSatış</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#202b3c}
-header{background:#142b49;color:white;padding:18px 16px}
-header h2{margin:0;font-size:21px}
-header small{color:#b9c9dc}
-nav{display:flex;overflow-x:auto;background:white;padding:9px;gap:7px;border-bottom:1px solid #ddd}
-nav button{border:0;background:#edf1f6;padding:11px 14px;border-radius:8px;white-space:nowrap;color:#26364b}
-nav button.active{background:#174d83;color:white}
-main{padding:16px;max-width:900px;margin:auto}
-h3{margin-top:8px}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.card{background:white;padding:16px;border-radius:12px;box-shadow:0 2px 8px #0000000a}
-.card small{color:#69788b}
-.card strong{display:block;font-size:22px;margin-top:10px}
-.panel{background:white;padding:16px;border-radius:12px;margin-top:14px}
-.muted{color:#718096;font-size:14px;line-height:1.6}
-.section{display:none}
-.section.active{display:block}
-input,select{width:100%;padding:12px;border:1px solid #ccd4df;border-radius:8px;margin:7px 0 13px;font-size:15px}
-.action{background:#174d83;color:white;border:0;border-radius:8px;padding:12px 16px;font-size:15px}
-footer{text-align:center;padding:25px;color:#8793a2;font-size:12px}
-@media(min-width:650px){.cards{grid-template-columns:repeat(4,1fr)}}
+body{font-family:Arial;background:#f2f4f7;margin:0;padding:25px;color:#203047}
+main{max-width:500px;margin:50px auto;background:white;padding:25px;border-radius:14px}
+h2{color:#174d83}
+#status{padding:14px;background:#edf1f6;border-radius:8px}
 </style>
 </head>
 <body>
-<header>
-<h2>TopdanSatış</h2>
-<small>Mal uçotu və topdan satış idarəetməsi</small>
-</header>
-
-<nav id="menu">
-<button class="active" data-page="home">Ana səhifə</button>
-<button data-page="products">Mallar</button>
-<button data-page="stores">Mağazalar</button>
-<button data-page="suppliers">Təchizatçılar</button>
-<button data-page="purchases">Alış</button>
-<button data-page="sales">Satış</button>
-<button data-page="debts">Borclar</button>
-<button data-page="reports">Hesabatlar</button>
-</nav>
-
 <main>
-<section id="home" class="section active">
-<h3>İdarəetmə paneli</h3>
-<p class="muted">Topdansatış fəaliyyətinizə ümumi baxış.</p>
-<div class="cards">
-<div class="card"><small>Mallar</small><strong>0</strong></div>
-<div class="card"><small>Mağazalar</small><strong>0</strong></div>
-<div class="card"><small>Satış qaimələri</small><strong>0</strong></div>
-<div class="card"><small>Anbar qalığı</small><strong>0 AZN</strong></div>
-</div>
-<div class="panel">
-<h3>Proqramın vəziyyəti</h3>
-<p class="muted">İlkin interfeys yaradılıb. Məlumat bazası və sinxronizasiya növbəti mərhələdə qoşulacaq.</p>
-</div>
-</section>
-
-<section id="products" class="section">
-<h3>Mallar</h3>
-<div class="panel">
-<p class="muted">Məhsulların adı, kodu, ölçü vahidi, alış və satış qiyməti, anbar qalığı burada idarə ediləcək.</p>
-</div>
-</section>
-
-<section id="stores" class="section">
-<h3>Mağazalar</h3>
-<div class="panel"><p class="muted">Müştəri mağazaları, satış tarixçəsi və borc məlumatları burada olacaq.</p></div>
-</section>
-
-<section id="suppliers" class="section">
-<h3>Təchizatçılar</h3>
-<div class="panel"><p class="muted">Təchizatçı məlumatları, alışlar və ödəniş tarixçəsi burada olacaq.</p></div>
-</section>
-
-<section id="purchases" class="section">
-<h3>Alış qaimələri</h3>
-<div class="panel"><p class="muted">Çoxsaylı məhsul əlavə etmək, alış qiymətini qeyd etmək və FIFO partiyalarını yaratmaq üçün bölmə.</p></div>
-</section>
-
-<section id="sales" class="section">
-<h3>Satış qaimələri</h3>
-<div class="panel"><p class="muted">Mağaza seçimi, malların əlavə edilməsi, qaimə çapı və offline satış üçün bölmə.</p></div>
-</section>
-
-<section id="debts" class="section">
-<h3>Borclar və ödənişlər</h3>
-<div class="panel"><p class="muted">Müştəri borcları, təchizatçı borcları, qismən ödənişlər və ödəniş tarixçəsi.</p></div>
-</section>
-
-<section id="reports" class="section">
-<h3>Hesabatlar</h3>
-<div class="panel"><p class="muted">FIFO maya dəyəri, satış dövriyyəsi, mənfəət və anbar qalığı hesabatları.</p></div>
-</section>
+<h2>TopdanSatış</h2>
+<p>Mal uçotu və topdan satış sistemi</p>
+<div id="status">Supabase bağlantısı yoxlanılır...</div>
 </main>
+<script type="module">
+import { supabase } from "./supabase.js";
 
-<footer>TopdanSatış • İlkin proqram interfeysi</footer>
+const status = document.getElementById("status");
 
-<script>
-const buttons=document.querySelectorAll("#menu button");
-const sections=document.querySelectorAll(".section");
-buttons.forEach(button=>{
-button.addEventListener("click",()=>{
-buttons.forEach(b=>b.classList.remove("active"));
-sections.forEach(s=>s.classList.remove("active"));
-button.classList.add("active");
-document.getElementById(button.dataset.page).classList.add("active");
-});
-});
+try {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) throw error;
+
+  status.textContent = "Supabase bağlantısı quruldu. Auth xidməti cavab verir.";
+  status.style.color = "green";
+} catch (error) {
+  status.textContent = "Bağlantı xətası: " + error.message;
+  status.style.color = "red";
+}
 </script>
 </body>
 </html>
