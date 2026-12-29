@@ -762,4 +762,227 @@ function statusName(status){
 async function showPurchaseItems(purchaseId,container){
  container.textContent="Məhsullar yüklənir...";
 
- const {data,error
+ 
+  const {data,error}=await supabase
+   .from("purchase_items")
+   .select("product_id,quantity,unit_price,line_total")
+   .eq("purchase_id",purchaseId)
+   .eq("workspace_id",WORKSPACE_ID);
+
+  if(error){
+   container.textContent="Xəta: "+error.message;
+   return;
+  }
+
+  if(!data||!data.length){
+   container.textContent="Bu qaimədə məhsul yoxdur.";
+   return;
+  }
+
+  const ids=[...new Set(data.map(x=>x.product_id))];
+  const {data:productData,error:productError}=await supabase
+   .from("products")
+   .select("id,name,unit")
+   .in("id",ids)
+   .eq("workspace_id",WORKSPACE_ID);
+
+  if(productError){
+   container.textContent="Məhsul məlumatları alınmadı: "+productError.message;
+   return;
+  }
+
+  const productMap=new Map((productData||[]).map(p=>[p.id,p]));
+  container.replaceChildren();
+
+  data.forEach(item=>{
+   const product=productMap.get(item.product_id);
+   const row=document.createElement("div");
+   row.className="line";
+
+   const name=document.createElement("strong");
+   name.textContent=product?.name||"Naməlum mal";
+
+   const details=document.createElement("p");
+   details.className="small";
+   details.textContent=
+    Number(item.quantity)+" "+(product?.unit||"ədəd")+
+    " × "+money(item.unit_price)+
+    " = "+money(item.line_total??item.quantity*item.unit_price)+" AZN";
+
+   row.append(name,details);
+   container.append(row);
+  });
+}
+
+/* QAİMƏLƏRİN GÖSTƏRİLMƏSİ */
+function renderPurchases(list){
+ const container=el("purchases");
+ container.replaceChildren();
+
+ if(!list.length){
+  container.textContent="Hələ alış qaiməsi yoxdur.";
+  return;
+ }
+
+ list.forEach(p=>{
+  const card=document.createElement("div");
+  card.className="record";
+
+  const title=document.createElement("strong");
+  title.textContent="Qaimə: "+(p.invoice_no||"Nömrəsiz");
+
+  const details=document.createElement("p");
+  details.className="small";
+  details.textContent=
+   "Tarix: "+(p.invoice_date||"—")+
+   " | Məbləğ: "+money(p.total)+" AZN"+
+   " | Ödənilib: "+money(p.paid)+" AZN";
+
+  const status=document.createElement("span");
+  status.className="status "+(p.status||"draft");
+  status.textContent=statusName(p.status);
+
+  const items=document.createElement("div");
+  items.className="hidden";
+
+  const show=makeButton("Məhsulları göstər","secondary",async()=>{
+   if(items.classList.contains("hidden")){
+    items.classList.remove("hidden");
+    await showPurchaseItems(p.id,items);
+    show.textContent="Məhsulları gizlət";
+   }else{
+    items.classList.add("hidden");
+    show.textContent="Məhsulları göstər";
+   }
+  });
+
+  card.append(title,details,status,show,items);
+
+  if(p.status==="draft"||p.status==="pending"){
+   const post=makeButton("Alışı təsdiqlə","success",()=>postPurchase(p.id,post));
+   card.append(post);
+  }
+
+  container.append(card);
+ });
+}
+
+/* ALIŞIN TƏSDİQLƏNMƏSİ */
+async function postPurchase(purchaseId,button){
+ if(postingPurchases.has(purchaseId))return;
+
+ if(!navigator.onLine){
+  alert("Alışı təsdiqləmək üçün internet bağlantısı lazımdır.");
+  return;
+ }
+
+ if(!confirm("Bu alış qaiməsini təsdiqləmək istəyirsən?"))return;
+
+ postingPurchases.add(purchaseId);
+ button.disabled=true;
+ button.textContent="Təsdiqlənir...";
+
+ try{
+  const operationId=crypto.randomUUID();
+
+  const {data,error}=await supabase.rpc("sync_post_purchase",{
+   p_operation_id:operationId,
+   p_purchase_id:purchaseId
+  });
+
+  if(error)throw error;
+  if(data&&data.success===false){
+   throw new Error(data.message||"Alış təsdiqlənmədi.");
+  }
+
+  alert("Alış əməliyyatı serverə göndərildi.");
+  await loadPurchases();
+  await loadProducts();
+
+ }catch(error){
+  alert("Xəta: "+error.message);
+  button.disabled=false;
+  button.textContent="Alışı təsdiqlə";
+ }finally{
+  postingPurchases.delete(purchaseId);
+ }
+}
+
+el("refreshPurchasesBtn").onclick=loadPurchases;
+
+/* HESABA GİRİŞ */
+async function showApp(user){
+ el("login").classList.add("hidden");
+ el("app").classList.remove("hidden");
+ el("userInfo").textContent="İstifadəçi: "+(user.email||"");
+
+ await Promise.all([
+  loadProducts(),
+  loadSuppliers(),
+  loadPurchases()
+ ]);
+}
+
+el("loginBtn").onclick=async()=>{
+ const email=el("email").value.trim();
+ const password=el("password").value;
+
+ if(!email||!password){
+  setMessage("loginMessage","E-poçt və şifrəni daxil et.","#b91c1c");
+  return;
+ }
+
+ el("loginBtn").disabled=true;
+ setMessage("loginMessage","Hesaba giriş edilir...");
+
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({
+   email,password
+  });
+
+  if(error)throw error;
+  await showApp(data.user);
+
+ }catch(error){
+  setMessage("loginMessage","Giriş xətası: "+error.message,"#b91c1c");
+ }finally{
+  el("loginBtn").disabled=false;
+ }
+};
+
+/* HESABDAN ÇIXIŞ */
+el("logoutBtn").onclick=async()=>{
+ const {error}=await supabase.auth.signOut();
+
+ if(error){
+  alert("Çıxış xətası: "+error.message);
+  return;
+ }
+
+ el("app").classList.add("hidden");
+ el("login").classList.remove("hidden");
+ el("password").value="";
+ setMessage("loginMessage","Hesabdan çıxıldı.");
+};
+
+/* SESSİYANIN BƏRPA EDİLMƏSİ */
+async function initializeApp(){
+ el("invoiceDate").value=localDate();
+
+ const {data,error}=await supabase.auth.getSession();
+
+ if(error){
+  setMessage("loginMessage","Sessiya yoxlanılmadı: "+error.message,"#b91c1c");
+  return;
+ }
+
+ if(data.session){
+  await showApp(data.session.user);
+ }
+}
+
+initializeApp();
+</script>
+</body>
+</html>
+
