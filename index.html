@@ -317,6 +317,36 @@ function makeProductCard(p,isArchived){
    makeButton("Arxivə göndər","danger",()=>changeArchive(p.id,false))
   );
  }
+ function makeProductCard(p,isArchived){
+ const item=document.createElement("div");
+ item.className="product";
+
+ const title=document.createElement("strong");
+ title.textContent=p.name;
+
+ const details=document.createElement("p");
+ details.className="small";
+ details.textContent=
+  "Kod: "+(p.sku||"—")+
+  " | Vahid: "+(p.unit||"—")+
+  " | Alış: "+money(p.purchase_price)+
+  " | Satış: "+money(p.sale_price)+
+  " | Anbar qalığı: "+
+  (p.stock_quantity===null
+   ? "Yüklənmədi"
+   : Number(p.stock_quantity).toLocaleString("az-AZ")+
+     " "+(p.unit||"ədəd"));
+
+ item.append(title,details);
+
+ if(isArchived){
+  item.append(makeButton("Yenidən aktivləşdir","success",()=>changeArchive(p.id,true)));
+ }else{
+  item.append(
+   makeButton("Redaktə et","secondary",()=>editProduct(p)),
+   makeButton("Arxivə göndər","danger",()=>changeArchive(p.id,false))
+  );
+ }
  return item;
 }
 
