@@ -2,135 +2,139 @@
 <!DOCTYPE html>
 <html lang="az">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TopdanSatış - Giriş</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #101827;
-      color: white;
-      font-family: Arial, sans-serif;
-      padding: 20px;
-    }
-    .panel {
-      width: 100%;
-      max-width: 380px;
-      background: #1e293b;
-      padding: 28px;
-      border-radius: 16px;
-    }
-    h2 { text-align: center; margin-top: 0; }
-    input, button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 12px;
-      border-radius: 8px;
-      border: 0;
-      font-size: 16px;
-    }
-    button {
-      background: #2563eb;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    #logout { background: #475569; }
-    #message {
-      text-align: center;
-      margin-top: 16px;
-      overflow-wrap: anywhere;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TopdanSatış</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;min-height:100vh;
+ background:#101827;color:white;
+ font-family:Arial,sans-serif;
+ display:flex;justify-content:center;align-items:center
+}
+.panel{
+ width:100%;max-width:420px;
+ background:#1e293b;padding:25px;
+ border-radius:14px
+}
+h2{text-align:center}
+input,button{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:8px;font-size:16px
+}
+button{background:#2563eb;color:white;font-weight:bold}
+.logout{background:#475569}
+#message{overflow-wrap:anywhere;line-height:1.5}
+.hidden{display:none}
+</style>
 </head>
 <body>
-  <div class="panel">
-    <h2>TopdanSatış</h2>
+<div class="panel">
+<h2>TopdanSatış</h2>
+<p id="message">Yoxlanılır...</p>
 
-    <div id="login">
-      <input id="email" type="email"
-        placeholder="E-poçt ünvanı">
-      <input id="password" type="password"
-        placeholder="Şifrə">
-      <button id="loginBtn">Daxil ol</button>
-    </div>
+<div id="login">
+<input id="email" type="email" placeholder="E-poçt">
+<input id="password" type="password" placeholder="Şifrə">
+<button id="loginBtn">Daxil ol</button>
+</div>
 
-    <div id="account" hidden>
-      <p id="userInfo"></p>
-      <button id="logout">Hesabdan çıx</button>
-    </div>
+<div id="account" class="hidden">
+<p id="userInfo"></p>
+<hr>
+<h3>İş sahəsi yarat</h3>
+<input id="workspaceName" type="text"
+placeholder="İş sahəsinin adı">
+<button id="createBtn">İş sahəsi yarat</button>
+<p id="workspaceResult"></p>
+<button class="logout" id="logoutBtn">Hesabdan çıx</button>
+</div>
+</div>
 
-    <p id="message">Yoxlanılır...</p>
-  </div>
+<script type="module">
+import { supabase } from "./supabase.js";
 
-  <script type="module">
-    import { supabase } from "./supabase.js";
+const loginBox = document.getElementById("login");
+const accountBox = document.getElementById("account");
+const message = document.getElementById("message");
 
-    const login = document.getElementById("login");
-    const account = document.getElementById("account");
-    const message = document.getElementById("message");
+function showUser(user){
+ if(user){
+  loginBox.classList.add("hidden");
+  accountBox.classList.remove("hidden");
+  document.getElementById("userInfo").textContent =
+   "Daxil olan hesab: " + user.email;
+  message.textContent = "Hesab aktivdir.";
+ }else{
+  loginBox.classList.remove("hidden");
+  accountBox.classList.add("hidden");
+  message.textContent = "Hesabınıza daxil olun.";
+ }
+}
 
-    function showSession(user) {
-      if (user) {
-        login.hidden = true;
-        account.hidden = false;
-        document.getElementById("userInfo").textContent =
-          "Daxil olan hesab: " + user.email;
-        message.textContent = "Giriş uğurla tamamlandı.";
-      } else {
-        login.hidden = false;
-        account.hidden = true;
-        message.textContent = "Hesabınıza daxil olun.";
-      }
-    }
+const {data,error} = await supabase.auth.getSession();
 
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
+if(error){
+ message.textContent = "Xəta: " + error.message;
+}else{
+ showUser(data.session?.user);
+}
 
-    if (sessionError) {
-      message.textContent = "Xəta: " + sessionError.message;
-    } else {
-      showSession(sessionData.session?.user);
-    }
+document.getElementById("loginBtn").onclick = async()=>{
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
 
-    document.getElementById("loginBtn").onclick = async () => {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
+ if(!email || !password){
+  message.textContent = "E-poçt və şifrəni daxil edin.";
+  return;
+ }
 
-      if (!email || !password) {
-        message.textContent = "E-poçt və şifrəni daxil edin.";
-        return;
-      }
+ message.textContent = "Giriş yoxlanılır...";
 
-      message.textContent = "Giriş yoxlanılır...";
+ const {data,error} = await supabase.auth.signInWithPassword({
+  email,password
+ });
 
-      const { data, error } =
-        await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
+ if(error){
+  message.textContent = "Giriş xətası: " + error.message;
+ }else{
+  showUser(data.user);
+ }
+};
 
-      if (error) {
-        message.textContent = "Giriş xətası: " + error.message;
-      } else {
-        showSession(data.user);
-      }
-    };
+document.getElementById("createBtn").onclick = async()=>{
+ const name = document.getElementById("workspaceName").value.trim();
+ const result = document.getElementById("workspaceResult");
 
-    document.getElementById("logout").onclick = async () => {
-      const { error } = await supabase.auth.signOut();
+ if(!name){
+  result.textContent = "İş sahəsinin adını yazın.";
+  return;
+ }
 
-      if (error) {
-        message.textContent = "Xəta: " + error.message;
-      } else {
-        showSession(null);
-      }
-    };
-  </script>
+ result.textContent = "Yaradılır...";
+
+ const {data,error} = await supabase.rpc("create_workspace",{
+  p_name:name
+ });
+
+ if(error){
+  result.textContent = "Yaratma xətası: " + error.message;
+ }else{
+  result.textContent = "İş sahəsi yaradıldı. ID: " + data;
+  document.getElementById("workspaceName").value = "";
+ }
+};
+
+document.getElementById("logoutBtn").onclick = async()=>{
+ const {error} = await supabase.auth.signOut();
+
+ if(error){
+  message.textContent = "Xəta: " + error.message;
+ }else{
+  showUser(null);
+ }
+};
+</script>
 </body>
 </html>
