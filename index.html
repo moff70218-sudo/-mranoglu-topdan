@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="az">
 <head>
@@ -7,134 +6,270 @@
 <title>TopdanSatış</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;padding:20px;min-height:100vh;
- background:#101827;color:white;
- font-family:Arial,sans-serif;
- display:flex;justify-content:center;align-items:center
-}
-.panel{
- width:100%;max-width:420px;
- background:#1e293b;padding:25px;
- border-radius:14px
-}
-h2{text-align:center}
-input,button{
- width:100%;padding:14px;margin-top:12px;
- border:0;border-radius:8px;font-size:16px
-}
-button{background:#2563eb;color:white;font-weight:bold}
-.logout{background:#475569}
-#message{overflow-wrap:anywhere;line-height:1.5}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#172554;color:white;padding:18px}
+header h2{margin:0}
+main{max-width:900px;margin:auto;padding:16px}
+.panel{background:white;padding:16px;border-radius:12px;margin-bottom:16px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:#475569}
+.danger{background:#b91c1c}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.product{border-bottom:1px solid #e2e8f0;padding:12px 0}
+.small{font-size:13px;color:#64748b}
 .hidden{display:none}
+#message{overflow-wrap:anywhere}
+@media(max-width:500px){.row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="panel">
-<h2>TopdanSatış</h2>
-<p id="message">Yoxlanılır...</p>
 
-<div id="login">
+<header>
+<h2>TopdanSatış</h2>
+<p>Mal uçotu və topdan satış sistemi</p>
+</header>
+
+<main>
+<div class="panel" id="login">
+<h3>Hesaba giriş</h3>
 <input id="email" type="email" placeholder="E-poçt">
 <input id="password" type="password" placeholder="Şifrə">
 <button id="loginBtn">Daxil ol</button>
 </div>
 
-<div id="account" class="hidden">
+<div id="app" class="hidden">
+<div class="panel">
 <p id="userInfo"></p>
-<hr>
-<h3>İş sahəsi yarat</h3>
-<input id="workspaceName" type="text"
-placeholder="İş sahəsinin adı">
-<button id="createBtn">İş sahəsi yarat</button>
-<p id="workspaceResult"></p>
-<button class="logout" id="logoutBtn">Hesabdan çıx</button>
+<p id="workspaceInfo"></p>
+<button class="secondary" id="logoutBtn">Hesabdan çıx</button>
+</div>
+
+<div class="panel">
+<h3>Yeni mal əlavə et</h3>
+<input id="name" placeholder="Malın adı">
+<input id="sku" placeholder="Malın kodu">
+<div class="row">
+<select id="unit">
+<option value="ədəd">Ədəd</option>
+<option value="cüt">Cüt</option>
+<option value="qutu">Qutu</option>
+<option value="kq">Kiloqram</option>
+<option value="metr">Metr</option>
+<option value="dəst">Dəst</option>
+</select>
+<input id="purchasePrice" type="number" min="0" step="0.01" placeholder="Alış qiyməti">
+</div>
+<input id="salePrice" type="number" min="0" step="0.01" placeholder="Satış qiyməti">
+<button id="addBtn">Malı yadda saxla</button>
+<p id="message"></p>
+</div>
+
+<div class="panel">
+<h3>Malların siyahısı</h3>
+<input id="search" placeholder="Mal adı və ya kodu ilə axtar">
+<button class="secondary" id="refreshBtn">Siyahını yenilə</button>
+<div id="products">Mallar yüklənir...</div>
 </div>
 </div>
+</main>
 
 <script type="module">
 import { supabase } from "./supabase.js";
 
-const loginBox = document.getElementById("login");
-const accountBox = document.getElementById("account");
-const message = document.getElementById("message");
+const WORKSPACE_ID = "e9b245e6-f51b-4266-a3cb-34a3f1a5237e";
 
-function showUser(user){
- if(user){
-  loginBox.classList.add("hidden");
-  accountBox.classList.remove("hidden");
-  document.getElementById("userInfo").textContent =
-   "Daxil olan hesab: " + user.email;
-  message.textContent = "Hesab aktivdir.";
- }else{
-  loginBox.classList.remove("hidden");
-  accountBox.classList.add("hidden");
-  message.textContent = "Hesabınıza daxil olun.";
- }
+let currentUser = null;
+let products = [];
+
+const el = id => document.getElementById(id);
+
+function showMessage(text,color="#172033"){
+ el("message").textContent=text;
+ el("message").style.color=color;
 }
 
-const {data,error} = await supabase.auth.getSession();
+async function loadProducts(){
+ el("products").textContent="Mallar yüklənir...";
 
-if(error){
- message.textContent = "Xəta: " + error.message;
-}else{
- showUser(data.session?.user);
-}
+ const {data,error}=await supabase
+  .from("products")
+  .select("id,name,sku,unit,purchase_price,sale_price")
+  .eq("workspace_id",WORKSPACE_ID)
+  .order("name");
 
-document.getElementById("loginBtn").onclick = async()=>{
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
-
- if(!email || !password){
-  message.textContent = "E-poçt və şifrəni daxil edin.";
+ if(error){
+  el("products").textContent="Xəta: "+error.message;
   return;
  }
 
- message.textContent = "Giriş yoxlanılır...";
+ products=data||[];
+ renderProducts();
+}
 
- const {data,error} = await supabase.auth.signInWithPassword({
+function renderProducts(){
+ const q=el("search").value.trim().toLowerCase();
+ const filtered=products.filter(p=>
+  (p.name||"").toLowerCase().includes(q)||
+  (p.sku||"").toLowerCase().includes(q)
+ );
+
+ if(!filtered.length){
+  el("products").textContent="Hələ mal yoxdur.";
+  return;
+ }
+
+ el("products").innerHTML="";
+
+ filtered.forEach(p=>{
+  const item=document.createElement("div");
+  item.className="product";
+
+  const title=document.createElement("strong");
+  title.textContent=p.name;
+
+  const details=document.createElement("p");
+  details.className="small";
+  details.textContent=
+   "Kod: "+(p.sku||"—")+
+   " | Vahid: "+(p.unit||"—")+
+   " | Alış: "+p.purchase_price+
+   " | Satış: "+p.sale_price;
+
+  const del=document.createElement("button");
+  del.className="danger";
+  del.textContent="Sil";
+  del.onclick=()=>deleteProduct(p.id,p.name);
+
+  item.append(title,details,del);
+  el("products").append(item);
+ });
+}
+
+async function deleteProduct(id,name){
+ if(!confirm('"'+name+'" malını silmək istəyirsən?'))return;
+
+ const {error}=await supabase
+  .from("products")
+  .delete()
+  .eq("id",id)
+  .eq("workspace_id",WORKSPACE_ID);
+
+ if(error){
+  alert("Silinmə xətası: "+error.message);
+ }else{
+  await loadProducts();
+ }
+}
+
+async function openApp(user){
+ currentUser=user;
+ el("login").classList.add("hidden");
+ el("app").classList.remove("hidden");
+ el("userInfo").textContent="Hesab: "+user.email;
+ el("workspaceInfo").textContent="İş sahəsi: İmranoglu topdan satış";
+ await loadProducts();
+}
+
+async function checkSession(){
+ const {data,error}=await supabase.auth.getSession();
+
+ if(error){
+  el("products").textContent=error.message;
+  return;
+ }
+
+ if(data.session){
+  await openApp(data.session.user);
+ }
+}
+
+el("loginBtn").onclick=async()=>{
+ const email=el("email").value.trim();
+ const password=el("password").value;
+
+ if(!email||!password){
+  alert("E-poçt və şifrəni daxil et.");
+  return;
+ }
+
+ el("loginBtn").disabled=true;
+
+ const {data,error}=await supabase.auth.signInWithPassword({
   email,password
  });
 
+ el("loginBtn").disabled=false;
+
  if(error){
-  message.textContent = "Giriş xətası: " + error.message;
+  alert("Giriş xətası: "+error.message);
  }else{
-  showUser(data.user);
+  await openApp(data.user);
  }
 };
 
-document.getElementById("createBtn").onclick = async()=>{
- const name = document.getElementById("workspaceName").value.trim();
- const result = document.getElementById("workspaceResult");
+el("addBtn").onclick=async()=>{
+ const name=el("name").value.trim();
+ const sku=el("sku").value.trim();
+ const unit=el("unit").value;
+ const purchase=Number(el("purchasePrice").value);
+ const sale=Number(el("salePrice").value);
 
- if(!name){
-  result.textContent = "İş sahəsinin adını yazın.";
+ if(!name||!sku){
+  showMessage("Malın adını və kodunu yaz.","#b91c1c");
   return;
  }
 
- result.textContent = "Yaradılır...";
+ if(el("purchasePrice").value===""||
+    el("salePrice").value===""||
+    !Number.isFinite(purchase)||!Number.isFinite(sale)||
+    purchase<0||sale<0){
+  showMessage("Qiymətləri düzgün daxil et.","#b91c1c");
+  return;
+ }
 
- const {data,error} = await supabase.rpc("create_workspace",{
-  p_name:name
+ el("addBtn").disabled=true;
+ showMessage("Mal yadda saxlanılır...");
+
+ const {error}=await supabase.from("products").insert({
+  workspace_id:WORKSPACE_ID,
+  name,
+  sku,
+  unit,
+  purchase_price:purchase,
+  sale_price:sale
  });
 
+ el("addBtn").disabled=false;
+
  if(error){
-  result.textContent = "Yaratma xətası: " + error.message;
+  showMessage("Xəta: "+error.message,"#b91c1c");
  }else{
-  result.textContent = "İş sahəsi yaradıldı. ID: " + data;
-  document.getElementById("workspaceName").value = "";
+  showMessage("Mal uğurla əlavə edildi.","#15803d");
+  el("name").value="";
+  el("sku").value="";
+  el("purchasePrice").value="";
+  el("salePrice").value="";
+  await loadProducts();
  }
 };
 
-document.getElementById("logoutBtn").onclick = async()=>{
- const {error} = await supabase.auth.signOut();
+el("search").oninput=renderProducts;
+el("refreshBtn").onclick=loadProducts;
 
+el("logoutBtn").onclick=async()=>{
+ const {error}=await supabase.auth.signOut();
  if(error){
-  message.textContent = "Xəta: " + error.message;
+  alert(error.message);
  }else{
-  showUser(null);
+  currentUser=null;
+  el("app").classList.add("hidden");
+  el("login").classList.remove("hidden");
  }
 };
+
+await checkSession();
 </script>
 </body>
 </html>
