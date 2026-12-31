@@ -69,37 +69,37 @@ small{color:#64748b}
 </section>
 
 <section id="suppliersPage" class="page card hidden">
-<h3>Təchizatçılar</h3>
-<div class="grid">
-<input id="supplierName" placeholder="Təchizatçı adı">
-<input id="supplierPhone" placeholder="Telefon">
-<input id="supplierAddress" placeholder="Ünvan">
-<input id="supplierNotes" placeholder="Qeyd">
-</div>
-<button id="saveSupplierBtn">Təchizatçını yadda saxla</button>
-<div id="supplierMessage" class="msg"></div>
-<div class="tablewrap"><table><thead><tr><th>Ad</th><th>Telefon</th><th>Ünvan</th></tr></thead><tbody id="suppliersBody"></tbody></table></div>
-</section>
+< h3 > Teknikçiler </ h3 >
+< div  class = "grid" >
+< input  id = "tedarikçiAdı"  yer tutucu = "Təchizatçı adı" >
+< input  id = "supplierPhone"  placeholder = "Telefon" >
+< input  id = "supplierAddress"  placeholder = "Ünvan" >
+< input  id = "supplierNotes"  placeholder = "Qeyd" >
+</ div >
+< düğme  kimliği = "saveSupplierBtn" > Təchizatçını yadda saxla </ düğme >
+< div  id = "supplierMessage"  class = " msg " > </div>
+< div  class = " tablewrap " > <table> <thead> <tr> <th> Reklam </th> <th> Telefon </th> <th> Ünvan </th> </tr> </thead> < tbody id = " suppliersBody " > </tbody> </table> </div>​​​​​​​​​​​​​​​​​​​​​​​​ 
+</ bölüm >
 
-<section id="purchasePage" class="page card hidden">
-<h3>Yeni alış</h3>
-<div class="grid">
-<select id="purchaseSupplier"><option value="">Təchizatçı seçin</option></select>
-<input id="invoiceNo" placeholder="Qaimə nömrəsi">
-<input id="invoiceDate" type="date">
-<input id="purchaseNotes" placeholder="Qeyd">
-</div>
-<hr>
-<h3>Alışa mal əlavə et</h3>
-<div class="grid">
-<select id="lineProduct"><option value="">Mal seçin</option></select>
-<input id="lineQuantity" type="number" step="0.001" min="0.001" placeholder="Miqdar">
-<input id="linePrice" type="number" step="0.0001" min="0" placeholder="Vahid alış qiyməti">
-</div>
-<button id="addPurchaseLineBtn" class="secondary">Siyahıya əlavə et</button>
-<div id="lineMessage" class="msg"></div>
-<div class="tablewrap"><table><thead><tr><th>Mal</th><th>Miqdar</th><th>Qiymət</th><th>Məbləğ</th><th></th></tr></thead><tbody id="purchaseLinesBody"></tbody></table></div>
-<h3 id="purchaseTotal">Cəmi: 0.00 AZN</h3>
+< section  id = "purchasePage"  class = "page card hidden" >
+<h3> Yeni alış </h3>​​​
+< div  class = "grid" >
+< select  id = " purchaseSupplier " > < option  value = " " > Təchizatçı seç </option> </select>
+< input  id = "faturaNo"  yer tutucusu = "Qaimə nomrəsi" >
+< input  id = "invoiceDate"  type = "date" >
+< input  id = "purchaseNotes"  placeholder = "Qeyd" >
+</ div >
+<hr>​​
+< h3 > Alışa mal əlavə et </ h3 >
+< div  class = "grid" >
+< select  id = " lineProduct " > < option  value = " " > Ekle </option> </select>​
+< input  id = "lineQuantity"  type = "number"  step = "0.001"  min = "0.001 "  placeholder = "Miqdar" >
+< input  id = "linePrice"  type = "number"  step = "0.0001"  min = "0" yer  tutucu = "Vahid alış qiyməti" >
+</ div >
+< butonu  id = "addPurchaseLineBtn"  class = "ikincil" > Siyahıya əlavə et </ butonu >
+< div  id = "lineMessage"  class = " msg " > </div>
+< div  class = " tablewrap " > <table> <thead> <tr> <th> Mal </th> <th> Miqdar </th> <th> Qiymət </th> <th> Məbləğ </th> <th> </th> </tr> </thead> < tbody id = " purchaseLinesBody " > </tbody> </table> </div>​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​ 
+< h3  id = "purchaseTotal" > Cəmi: 0,00 AZN </ h3 >
 <button id="savePurchaseBtn">Alışı qaralama kimi saxla</button>
 <div id="purchaseMessage" class="msg"></div>
 </section>
@@ -208,7 +208,13 @@ el("savePurchaseBtn").onclick=async()=>{
   const total=purchaseLines.reduce((s,x)=>s+x.line_total,0);
   const {data:purchase,error}=await supabase.from("purchases").insert({workspace_id:WORKSPACE_ID,supplier_id:supplierId,invoice_no:el("invoiceNo").value.trim(),invoice_date:el("invoiceDate").value||localDate(),total,paid:0,status:"draft",notes:el("purchaseNotes").value.trim()}).select("id").single();
   if(error)throw error;
-  const rows=purchaseLines.map(x=>({workspace_id:WORKSPACE_ID,purchase_id:purchase.id,product_id:x.product_id,quantity:x.quantity,unit_price:x.unit_price,line_total:x.line_total}));
+const rows=purchaseLines.map(x=>({
+  workspace_id:WORKSPACE_ID,
+  purchase_id:purchase.id,
+  product_id:x.product_id,
+  quantity:x.quantity,
+  unit_price:x.unit_price
+}));
   const result=await supabase.from("purchase_items").insert(rows);
   if(result.error){await supabase.from("purchases").delete().eq("id",purchase.id);throw result.error}
   msg("purchaseMessage","Alış qaralama kimi saxlandı.","#15803d");resetPurchaseForm();await loadPurchases();
