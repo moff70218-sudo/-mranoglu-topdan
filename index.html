@@ -1,253 +1,229 @@
+
 <!DOCTYPE html>
 <html lang="az">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TopdanSatış</title>
+<title>TopdanSatış 2.0</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172554;color:white;padding:16px}
-header h2{margin:0}
-main{max-width:1100px;margin:auto;padding:16px}
-.card{background:white;border:1px solid #dbe2ea;border-radius:12px;padding:16px;margin:12px 0}
-h3{margin:0 0 14px}
-input,select,textarea,button{font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:8px;width:100%;margin:5px 0}
-button{background:#1d4ed8;color:white;border:0;font-weight:bold;cursor:pointer}
-button.secondary{background:#475569}
-button.danger{background:#b91c1c}
-button:disabled{opacity:.55}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-.nav button{width:auto;margin:0}
-.hidden{display:none!important}
-.msg{font-size:14px;margin:8px 0;white-space:pre-wrap}
-table{border-collapse:collapse;width:100%;min-width:620px}
-th,td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}
-.tablewrap{overflow-x:auto}
-small{color:#64748b}
-.actions{display:flex;gap:6px}
-.actions button{width:auto;padding:7px 10px}
-#loginBox{max-width:420px;margin:45px auto}
+header{background:#172554;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1200px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button{border:0;border-radius:7px;padding:11px 15px;background:#1d4ed8;color:white;cursor:pointer}
+button:hover{opacity:.85}
+input,select{padding:11px;border:1px solid #cbd5e1;border-radius:7px;width:100%;margin:5px 0 12px}
+.card{background:white;padding:16px;border-radius:10px;margin-bottom:14px;box-shadow:0 2px 8px #0000000a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}
+h2{margin-top:0}
+#message{padding:10px;color:#b91c1c}
 </style>
 </head>
 <body>
-<header><h2>TopdanSatış</h2><small style="color:#cbd5e1">Mal və alış uçotu</small></header>
+
+<header>
+<strong>TopdanSatış 2.0</strong>
+<span id="userStatus">Offline</span>
+</header>
+
 <main>
-<section id="loginBox" class="card">
-<h3>Giriş</h3>
-<label>E-poçt</label><input id="email" type="email" autocomplete="username">
-<label>Şifrə</label><input id="password" type="password" autocomplete="current-password">
-<button id="loginBtn">Daxil ol</button>
-<div id="loginMessage" class="msg"></div>
+
+<section id="login" class="card">
+<h2>Sistemə giriş</h2>
+<input id="email" type="email" placeholder="E-mail">
+<input id="password" type="password" placeholder="Şifrə">
+<button onclick="loginUser()">Daxil ol</button>
+<div id="message"></div>
 </section>
 
-<section id="app" class="hidden">
-<div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-<div><b id="userLabel"></b><div><small id="connectionLabel"></small></div></div>
-<button id="logoutBtn" class="secondary" style="width:auto">Çıxış</button>
-</div>
-<div class="nav">
-<button data-page="productsPage">Mallar</button>
-<button data-page="suppliersPage">Təchizatçılar</button>
-<button data-page="purchasePage">Yeni alış</button>
-<button data-page="purchasesPage">Alış tarixçəsi</button>
-</div>
+<section id="application" class="hidden">
 
-<section id="productsPage" class="page card">
-<h3>Mallar</h3>
+<nav>
+<button onclick="showPage('dashboard')">Ana səhifə</button>
+<button onclick="showPage('products')">Mallar</button>
+<button onclick="showPage('suppliers')">Təchizatçılar</button>
+<button onclick="showPage('purchases')">Alış</button>
+<button onclick="showPage('sales')">Satış</button>
+<button onclick="showPage('vehicle')">Avtomobil</button>
+<button onclick="showPage('reports')">Hesabatlar</button>
+<button onclick="logoutUser()">Çıxış</button>
+</nav>
+
+<section id="dashboard" class="page">
+<h2>Ümumi vəziyyət</h2>
 <div class="grid">
-<input id="productName" placeholder="Malın adı">
-<input id="productSku" placeholder="Kod / SKU">
-<input id="productUnit" placeholder="Ölçü vahidi (ədəd, litr...)">
-<input id="productPurchasePrice" type="number" step="0.0001" placeholder="Alış qiyməti">
-<input id="productSalePrice" type="number" step="0.0001" placeholder="Satış qiyməti">
+<div class="card"><h3>Mallar</h3><strong id="productCount">0</strong></div>
+<div class="card"><h3>Satışlar</h3><strong id="saleCount">0</strong></div>
+<div class="card"><h3>Alışlar</h3><strong id="purchaseCount">0</strong></div>
+<div class="card"><h3>Sinxronizasiya</h3><strong id="syncStatus">Hazır</strong></div>
 </div>
-<button id="saveProductBtn">Malı yadda saxla</button>
-<div id="productMessage" class="msg"></div>
-<div class="tablewrap"><table><thead><tr><th>Mal</th><th>Kod</th><th>Vahid</th><th>Alış</th><th>Satış</th><th>Qalıq</th><th></th></tr></thead><tbody id="productsBody"></tbody></table></div>
 </section>
 
-<section id="suppliersPage" class="page card hidden">
-< h3 > Teknikçiler </ h3 >
-< div  class = "grid" >
-< input  id = "tedarikçiAdı"  yer tutucu = "Təchizatçı adı" >
-< input  id = "supplierPhone"  placeholder = "Telefon" >
-< input  id = "supplierAddress"  placeholder = "Ünvan" >
-< input  id = "supplierNotes"  placeholder = "Qeyd" >
-</ div >
-< düğme  kimliği = "saveSupplierBtn" > Təchizatçını yadda saxla </ düğme >
-< div  id = "supplierMessage"  class = " msg " > </div>
-< div  class = " tablewrap " > <table> <thead> <tr> <th> Reklam </th> <th> Telefon </th> <th> Ünvan </th> </tr> </thead> < tbody id = " suppliersBody " > </tbody> </table> </div>​​​​​​​​​​​​​​​​​​​​​​​​ 
-</ bölüm >
-
-< section  id = "purchasePage"  class = "page card hidden" >
-<h3> Yeni alış </h3>​​​
-< div  class = "grid" >
-< select  id = " purchaseSupplier " > < option  value = " " > Təchizatçı seç </option> </select>
-< input  id = "faturaNo"  yer tutucusu = "Qaimə nomrəsi" >
-< input  id = "invoiceDate"  type = "date" >
-< input  id = "purchaseNotes"  placeholder = "Qeyd" >
-</ div >
-<hr>​​
-< h3 > Alışa mal əlavə et </ h3 >
-< div  class = "grid" >
-< select  id = " lineProduct " > < option  value = " " > Ekle </option> </select>​
-< input  id = "lineQuantity"  type = "number"  step = "0.001"  min = "0.001 "  placeholder = "Miqdar" >
-< input  id = "linePrice"  type = "number"  step = "0.0001"  min = "0" yer  tutucu = "Vahid alış qiyməti" >
-</ div >
-< butonu  id = "addPurchaseLineBtn"  class = "ikincil" > Siyahıya əlavə et </ butonu >
-< div  id = "lineMessage"  class = " msg " > </div>
-< div  class = " tablewrap " > <table> <thead> <tr> <th> Mal </th> <th> Miqdar </th> <th> Qiymət </th> <th> Məbləğ </th> <th> </th> </tr> </thead> < tbody id = " purchaseLinesBody " > </tbody> </table> </div>​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​ 
-< h3  id = "purchaseTotal" > Cəmi: 0,00 AZN </ h3 >
-<button id="savePurchaseBtn">Alışı qaralama kimi saxla</button>
-<div id="purchaseMessage" class="msg"></div>
+<section id="products" class="page hidden">
+<div class="card">
+<h2>Məhsul əlavə et</h2>
+<input id="productName" placeholder="Məhsulun adı">
+<input id="productCode" placeholder="Məhsul kodu">
+<input id="productUnit" placeholder="Ölçü vahidi">
+<button onclick="addProduct()">Yadda saxla</button>
+</div>
+<div class="card">
+<h2>Məhsul siyahısı</h2>
+<div id="productList"></div>
+</div>
 </section>
 
-<section id="purchasesPage" class="page card hidden">
-<h3>Alış tarixçəsi</h3>
-<button id="refreshPurchasesBtn" class="secondary">Yenilə</button>
-<div id="purchasesMessage" class="msg"></div>
-<div class="tablewrap"><table><thead><tr><th>Qaimə</th><th>Tarix</th><th>Təchizatçı</th><th>Cəmi</th><th>Status</th><th>Əməliyyat</th></tr></thead><tbody id="purchasesBody"></tbody></table></div>
+<section id="suppliers" class="page hidden">
+<div class="card">
+<h2>Təchizatçı əlavə et</h2>
+<input id="supplierName" placeholder="Təchizatçının adı">
+<input id="supplierPhone" placeholder="Telefon">
+<button onclick="addSupplier()">Yadda saxla</button>
+</div>
+<div class="card">
+<h2>Təchizatçılar</h2>
+<div id="supplierList"></div>
+</div>
 </section>
+
+<section id="purchases" class="page hidden">
+<div class="card">
+<h2>Yeni alış</h2>
+<input id="purchaseSupplier" placeholder="Təchizatçı ID">
+<input id="purchaseProduct" placeholder="Məhsul ID">
+<input id="purchaseQty" type="number" placeholder="Miqdar">
+<input id="purchasePrice" type="number" placeholder="Alış qiyməti">
+<button onclick="addPurchase()">Alışı yadda saxla</button>
+</div>
+</section>
+
+<section id="sales" class="page hidden">
+<div class="card">
+<h2>Yeni satış</h2>
+<input id="saleProduct" placeholder="Məhsul ID">
+<input id="saleQty" type="number" placeholder="Miqdar">
+<input id="salePrice" type="number" placeholder="Satış qiyməti">
+<button onclick="addSale()">Satışı yadda saxla</button>
+</div>
+</section>
+
+<section id="vehicle" class="page hidden">
+<div class="card">
+<h2>Avtomobildə olan mallar</h2>
+<p>Avtomobil üzrə mal hərəkəti mövcud anbar məlumatları ilə inteqrasiya edilməlidir.</p>
+<div id="vehicleList"></div>
+</div>
+</section>
+
+<section id="reports" class="page hidden">
+<div class="card">
+<h2>Hesabatlar</h2>
+<div id="reportData"></div>
+</div>
+</section>
+
 </section>
 </main>
 
-<script type="module">
-const WORKSPACE_ID="e9b245e6-f51b-4266-a3cb-34a3f1a5237e";
-let supabase=null,products=[],suppliers=[],purchaseLines=[],savingPurchase=false;
-const el=id=>document.getElementById(id);
-const money=n=>(Number(n)||0).toFixed(2);
-const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-function msg(id,text,color="#b91c1c"){el(id).textContent=text;el(id).style.color=color}
-function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));el(id).classList.remove("hidden")}
-function showApp(user){el("loginBox").classList.add("hidden");el("app").classList.remove("hidden");el("userLabel").textContent=user?.email||"İstifadəçi";el("connectionLabel").textContent=navigator.onLine?"Onlayn":"İnternet yoxdur";showPage("productsPage");loadAll()}
-async function startApp(){
- try{
-  const module=await import("./supabase.js");
-  supabase=module.supabase;
-  if(!supabase)throw new Error("Supabase bağlantısı yaradılmadı.");
-  el("loginBtn").addEventListener("click",login);
-  el("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
-  const {data,error}=await supabase.auth.getSession();
-  if(error)throw error;
-  if(data.session)showApp(data.session.user);
- }catch(e){msg("loginMessage","Yüklənmə xətası: "+(e.message||e))}
+<script>
+const db = window.supabase.createClient(
+'https://fcayojxpocfbxfkdksmu.supabase.co',
+'YOUR_SUPABASE_ANON_KEY'
+);
+
+let online = navigator.onLine;
+
+function showMessage(message){
+document.getElementById('message').textContent=message;
 }
-async function login(){
- const email=el("email").value.trim(),password=el("password").value;
- if(!email||!password)return msg("loginMessage","E-poçt və şifrəni daxil edin.");
- el("loginBtn").disabled=true;msg("loginMessage","Giriş yoxlanılır...","#475569");
- try{
-  const {data,error}=await supabase.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  showApp(data.user);
- }catch(e){msg("loginMessage","Giriş alınmadı: "+(e.message||e))}
- finally{el("loginBtn").disabled=false}
+
+function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
 }
-el("logoutBtn").onclick=async()=>{await supabase.auth.signOut();el("app").classList.add("hidden");el("loginBox").classList.remove("hidden");el("password").value=""};
-document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-async function loadAll(){await Promise.all([loadProducts(),loadSuppliers(),loadPurchases()])}
-async function loadProducts(){
- const {data,error}=await supabase.from("products").select("id,name,sku,unit,purchase_price,sale_price,is_active").eq("workspace_id",WORKSPACE_ID).order("name");
- if(error)return msg("productMessage",error.message);
- products=data||[];
- let stockMap={};
- const stock=await supabase.from("v_stock_balance").select("product_id,stock_quantity").eq("workspace_id",WORKSPACE_ID);
- if(!stock.error)(stock.data||[]).forEach(x=>stockMap[x.product_id]=x.stock_quantity);
- el("productsBody").innerHTML=products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku)}</td><td>${escapeHtml(p.unit)}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${stockMap[p.id]??"—"}</td><td><button class="danger" data-del-product="${p.id}">Sil</button></td></tr>`).join("");
- el("lineProduct").innerHTML='<option value="">Mal seçin</option>'+products.filter(p=>p.is_active!==false).map(p=>`<option value="${p.id}">${escapeHtml(p.name)}${p.sku?" ("+escapeHtml(p.sku)+")":""}</option>`).join("");
- document.querySelectorAll("[data-del-product]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delProduct));
+
+async function loginUser(){
+const email=document.getElementById('email').value;
+const password=document.getElementById('password').value;
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error)return showMessage(error.message);
+document.getElementById('login').classList.add('hidden');
+document.getElementById('application').classList.remove('hidden');
+await loadData();
 }
-el("saveProductBtn").onclick=async()=>{
- const name=el("productName").value.trim();if(!name)return msg("productMessage","Malın adını yazın.");
- const row={workspace_id:WORKSPACE_ID,name,sku:el("productSku").value.trim(),unit:el("productUnit").value.trim()||"ədəd",purchase_price:Number(el("productPurchasePrice").value)||0,sale_price:Number(el("productSalePrice").value)||0,is_active:true};
- const {error}=await supabase.from("products").insert(row);
- if(error)return msg("productMessage",error.message);
- ["productName","productSku","productUnit","productPurchasePrice","productSalePrice"].forEach(id=>el(id).value="");
- msg("productMessage","Mal yadda saxlandı.","#15803d");loadProducts();
-};
-async function deleteProduct(id){if(!confirm("Bu malı silmək istəyirsiniz?"))return;const {error}=await supabase.from("products").delete().eq("id",id).eq("workspace_id",WORKSPACE_ID);if(error)alert(error.message);else loadProducts()}
-async function loadSuppliers(){
- const {data,error}=await supabase.from("suppliers").select("id,name,phone,address,notes").eq("workspace_id",WORKSPACE_ID).order("name");
- if(error)return msg("supplierMessage",error.message);
- suppliers=data||[];
- el("suppliersBody").innerHTML=suppliers.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.phone)}</td><td>${escapeHtml(s.address)}</td></tr>`).join("");
- el("purchaseSupplier").innerHTML='<option value="">Təchizatçı seçin</option>'+suppliers.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+
+async function logoutUser(){
+await db.auth.signOut();
+location.reload();
 }
-el("saveSupplierBtn").onclick=async()=>{
- const name=el("supplierName").value.trim();if(!name)return msg("supplierMessage","Təchizatçı adını yazın.");
- const {error}=await supabase.from("suppliers").insert({workspace_id:WORKSPACE_ID,name,phone:el("supplierPhone").value.trim(),address:el("supplierAddress").value.trim(),notes:el("supplierNotes").value.trim()});
- if(error)return msg("supplierMessage",error.message);
- ["supplierName","supplierPhone","supplierAddress","supplierNotes"].forEach(id=>el(id).value="");
- msg("supplierMessage","Təchizatçı yadda saxlandı.","#15803d");loadSuppliers();
-};
-el("addPurchaseLineBtn").onclick=()=>{
- const productId=el("lineProduct").value,q=Number(el("lineQuantity").value),price=Number(el("linePrice").value);
- if(!productId||!(q>0)||price<0||el("linePrice").value==="")return msg("lineMessage","Malı, düzgün miqdarı və qiyməti daxil edin.");
- const p=products.find(x=>x.id===productId);if(!p)return;
- purchaseLines.push({product_id:productId,name:p.name,quantity:q,unit_price:price,line_total:q*price});
- el("lineQuantity").value="";el("linePrice").value="";renderPurchaseLines();msg("lineMessage","");
-};
-function renderPurchaseLines(){
- el("purchaseLinesBody").innerHTML=purchaseLines.map((x,i)=>`<tr><td>${escapeHtml(x.name)}</td><td>${x.quantity}</td><td>${money(x.unit_price)}</td><td>${money(x.line_total)}</td><td><button class="danger" data-remove-line="${i}">Sil</button></td></tr>`).join("");
- el("purchaseTotal").textContent="Cəmi: "+money(purchaseLines.reduce((s,x)=>s+x.line_total,0))+" AZN";
- document.querySelectorAll("[data-remove-line]").forEach(b=>b.onclick=()=>{purchaseLines.splice(Number(b.dataset.removeLine),1);renderPurchaseLines()});
+
+async function addProduct(){
+const name=document.getElementById('productName').value.trim();
+const code=document.getElementById('productCode').value.trim();
+const unit=document.getElementById('productUnit').value.trim();
+if(!name||!code)return alert('Məhsul adı və kodu lazımdır');
+const {error}=await db.from('products').insert({name,code,unit});
+if(error)return alert(error.message);
+alert('Məhsul əlavə edildi');
+loadData();
 }
-function resetPurchaseForm(){purchaseLines=[];el("purchaseSupplier").value="";el("invoiceNo").value="";el("invoiceDate").value=localDate();el("purchaseNotes").value="";renderPurchaseLines()}
-el("invoiceDate").value=localDate();
-el("savePurchaseBtn").onclick=async()=>{
- if(savingPurchase)return;
- if(!navigator.onLine)return msg("purchaseMessage","İnternet bağlantısı yoxdur. Alış serverə göndərilmədi.");
- const supplierId=el("purchaseSupplier").value;
- if(!supplierId)return msg("purchaseMessage","Təchizatçı seçin.");
- if(!purchaseLines.length)return msg("purchaseMessage","Alışa ən azı bir mal əlavə edin.");
- savingPurchase=true;el("savePurchaseBtn").disabled=true;msg("purchaseMessage","Alış saxlanılır...","#475569");
- try{
-  const total=purchaseLines.reduce((s,x)=>s+x.line_total,0);
-  const {data:purchase,error}=await supabase.from("purchases").insert({workspace_id:WORKSPACE_ID,supplier_id:supplierId,invoice_no:el("invoiceNo").value.trim(),invoice_date:el("invoiceDate").value||localDate(),total,paid:0,status:"draft",notes:el("purchaseNotes").value.trim()}).select("id").single();
-  if(error)throw error;
-const rows=purchaseLines.map(x=>({
-  workspace_id:WORKSPACE_ID,
-  purchase_id:purchase.id,
-  product_id:x.product_id,
-  quantity:x.quantity,
-  unit_price:x.unit_price
-}));
-  const result=await supabase.from("purchase_items").insert(rows);
-  if(result.error){await supabase.from("purchases").delete().eq("id",purchase.id);throw result.error}
-  msg("purchaseMessage","Alış qaralama kimi saxlandı.","#15803d");resetPurchaseForm();await loadPurchases();
- }catch(e){msg("purchaseMessage","Xəta: "+(e.message||e))}
- finally{savingPurchase=false;el("savePurchaseBtn").disabled=false}
-};
-async function loadPurchases(){
- const {data,error}=await supabase.from("purchases").select("id,invoice_no,invoice_date,total,paid,status,notes,created_at,supplier_id,suppliers(name)").eq("workspace_id",WORKSPACE_ID).order("created_at",{ascending:false});
- if(error)return msg("purchasesMessage",error.message);
- el("purchasesBody").innerHTML=(data||[]).map(p=>`<tr><td>${escapeHtml(p.invoice_no||"—")}</td><td>${escapeHtml(p.invoice_date||"")}</td><td>${escapeHtml(p.suppliers?.name||"")}</td><td>${money(p.total)}</td><td>${escapeHtml(p.status)}</td><td>${p.status==="draft"?`<div class="actions"><button data-post="${p.id}">Təsdiqlə</button><button class="danger" data-delete-purchase="${p.id}">Sil</button></div>`:"—"}</td></tr>`).join("");
- document.querySelectorAll("[data-post]").forEach(b=>b.onclick=()=>postPurchase(b.dataset.post));
- document.querySelectorAll("[data-delete-purchase]").forEach(b=>b.onclick=()=>deletePurchase(b.dataset.deletePurchase));
+
+async function addSupplier(){
+const name=document.getElementById('supplierName').value.trim();
+const phone=document.getElementById('supplierPhone').value.trim();
+if(!name)return alert('Təchizatçı adı daxil edin');
+const {error}=await db.from('suppliers').insert({name,phone});
+if(error)return alert(error.message);
+alert('Təchizatçı əlavə edildi');
 }
-async function postPurchase(id){
- if(!confirm("Bu alışı təsdiqləyib anbar qalığına əlavə etmək istəyirsiniz?"))return;
- msg("purchasesMessage","Alış təsdiqlənir...","#475569");
- const {data,error}=await supabase.rpc("post_purchase_fifo",{p_purchase_id:id});
- if(error)return msg("purchasesMessage","Təsdiq xətası: "+error.message);
- if(data&&data.success===false)return msg("purchasesMessage",data.message||"Alış təsdiqlənmədi.");
- msg("purchasesMessage","Əməliyyat serverə göndərildi. Nəticəni statusda yoxlayın.","#15803d");await loadPurchases();await loadProducts();
+
+async function addPurchase(){
+alert('Alışın serverdə təhlükəsiz qeydiyyatı üçün mövcud sync_post_purchase funksiyasının dəqiq parametrləri inteqrasiya edilməlidir.');
 }
-async function deletePurchase(id){
- if(!confirm("Qaralama alış silinsin?"))return;
- const {error:itemsError}=await supabase.from("purchase_items").delete().eq("purchase_id",id);
- if(itemsError)return msg("purchasesMessage",itemsError.message);
- const {error}=await supabase.from("purchases").delete().eq("id",id).eq("status","draft");
- if(error)return msg("purchasesMessage",error.message);
- msg("purchasesMessage","Qaralama silindi.","#15803d");loadPurchases();
+
+async function addSale(){
+alert('Satışın FIFO və offline növbəsi ilə qeydiyyatı üçün mövcud sync_post_sale funksiyasının dəqiq parametrləri inteqrasiya edilməlidir.');
 }
-el("refreshPurchasesBtn").onclick=loadPurchases;
-window.addEventListener("online",()=>{el("connectionLabel").textContent="Onlayn"});
-window.addEventListener("offline",()=>{el("connectionLabel").textContent="İnternet yoxdur"});
-startApp();
+
+async function loadData(){
+const {data:products}=await db.from('products').select('*');
+const {data:suppliers}=await db.from('suppliers').select('*');
+document.getElementById('productCount').textContent=products?.length||0;
+document.getElementById('productList').innerHTML=(products||[]).map(p=>
+`<p>${escapeHTML(p.name||'')} — ${escapeHTML(p.code||'')}</p>`
+).join('');
+document.getElementById('supplierList').innerHTML=(suppliers||[]).map(s=>
+`<p>${escapeHTML(s.name||'')} — ${escapeHTML(s.phone||'')}</p>`
+).join('');
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function updateConnection(){
+online=navigator.onLine;
+document.getElementById('userStatus').textContent=online?'Online':'Offline';
+}
+
+window.addEventListener('online',updateConnection);
+window.addEventListener('offline',updateConnection);
+updateConnection();
+
+db.auth.onAuthStateChange((event,session)=>{
+if(session){
+document.getElementById('login').classList.add('hidden');
+document.getElementById('application').classList.remove('hidden');
+loadData();
+}
+});
 </script>
 </body>
 </html>
