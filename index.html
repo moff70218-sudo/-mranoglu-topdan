@@ -11,7 +11,7 @@
 <main>
 <section id="login" class="card"><h3>Giriş</h3><input id="email" type="email" placeholder="E-poçt"><input id="password" type="password" placeholder="Şifrə"><button id="loginBtn">Daxil ol</button><div id="loginMsg" class="msg"></div></section>
 <section id="app" class="hidden">
-<div class="row card"><div><b id="who"></b><div id="net" class="pill"></div></div><div class="row" style="flex:1;max-width:520px"><select id="vehicleSelect"></select><button id="addVehicleBtn" class="secondary">+ Avtomobil</button><button id="logoutBtn" class="secondary">Çıxış</button></div></div>
+<div class="row card"><div><b id="who"></b><div id="net" class="pill"></div><div id="syncInfo" class="msg"></div><button id="syncNow" class="secondary" style="max-width:190px">Növbəni sinxronlaşdır</button></div><div class="row" style="flex:1;max-width:520px"><select id="vehicleSelect"></select><button id="addVehicleBtn" class="secondary">+ Avtomobil</button><button id="logoutBtn" class="secondary">Çıxış</button></div></div>
 <div class="nav">
 <button data-page="stockPage">Anbar</button><button data-page="productsPage">Mallar</button><button data-page="suppliersPage">Təchizatçılar</button><button data-page="customersPage">Müştərilər</button><button data-page="purchasePage">Yeni alış</button><button data-page="purchasesPage">Alış tarixçəsi</button><button data-page="salePage">Yeni satış</button><button data-page="salesPage">Satış tarixçəsi</button><button data-page="debtsPage">Müştəri borcları</button><button data-page="expensesPage">Xərclər</button><button data-page="reportPage">Hesabat</button>
 </div>
@@ -39,19 +39,36 @@
 <script>
 const SUPABASE_URL="https://fcayojxpocfbxfkdksmu.supabase.co";
 const SUPABASE_KEY="sb_publishable_7otBV4w1r4NeMzV1_urpFA_wAQuqN28";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toFixed(2), today=()=>new Date().toISOString().slice(0,10);
-let user=null,vehicles=[],vehicleId="",products=[],suppliers=[],customers=[],buyLines=[],saleLines=[],pendingSale=null,saleCostLots=[],saleCostProductId="";
+let user=null,vehicles=[],vehicleId="",products=[],suppliers=[],customers=[],buyLines=[],saleLines=[],pendingSale=null,saleCostLots=[],saleCostProductId="",cachedStockRows=[],offlineSnapshot=null;
+const offlineKey=()=>`ts2_offline_${user?.id||"guest"}`;
+const queueKey=()=>`ts2_sales_queue_${user?.id||"guest"}`;
+const uuid=()=>crypto?.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+function readQueue(){try{return JSON.parse(localStorage.getItem(queueKey())||"[]")}catch{return[]}}
+function writeQueue(q){localStorage.setItem(queueKey(),JSON.stringify(q));updateNetStatus()}
+function updateNetStatus(){const q=readQueue();$("net").textContent=navigator.onLine&&db?"Onlayn":"OFFLINE — lokal satış rejimi";$("syncInfo").textContent=q.length?`${q.length} satış sinxronizasiyanı gözləyir.`:"Sinxronizasiya növbəsi boşdur.";$('syncNow').disabled=!navigator.onLine||!db||!q.length}
+function saveOfflineSnapshot(){if(!user||!vehicleId)return;localStorage.setItem("ts2_offline_last_user",JSON.stringify({id:user.id,email:user.email||""}));offlineSnapshot={vehicles,vehicleId,products,suppliers,customers,stockRows:cachedStockRows,lots:offlineSnapshot?.lots||[],debts:typeof debtLedger!=="undefined"?debtLedger:[],savedAt:new Date().toISOString()};try{localStorage.setItem(offlineKey(),JSON.stringify(offlineSnapshot))}catch(e){console.warn("Offline keş yadda saxlanmadı",e)}}
+function restoreOfflineSnapshot(){try{const x=JSON.parse(localStorage.getItem(offlineKey())||"null");if(!x||!x.vehicles?.length)return false;offlineSnapshot=x;vehicles=x.vehicles;vehicleId=x.vehicleId||vehicles[0].id;products=x.products||[];suppliers=x.suppliers||[];customers=x.customers||[];cachedStockRows=x.stockRows||[];if(typeof debtLedger!=="undefined")debtLedger=x.debts||[];$('vehicleSelect').innerHTML=vehicles.map(v=>`<option value="${v.id}">${esc(v.name)}${v.plate_number?" — "+esc(v.plate_number):""}</option>`).join("");$('vehicleSelect').value=vehicleId;renderOfflineCacheUI();updateNetStatus();return true}catch(e){console.warn(e);return false}}
+function renderOfflineCacheUI(){
+ $('pBody').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td>${esc(p.unit)}</td></tr>`).join("");
+ const opts='<option value="">Mal seçin</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.code)})</option>`).join("");$('buyProduct').innerHTML=opts;$('saleProduct').innerHTML=opts;
+ $('sBody').innerHTML=suppliers.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.address)}</td></tr>`).join("");$('buySupplier').innerHTML='<option value="">Təchizatçı seçin</option>'+suppliers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+ $('customersBody').innerHTML=customers.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone||"")}</td><td>${esc(x.address||"")}</td><td>${esc(x.note||"")}</td></tr>`).join("");$('saleCustomer').innerHTML='<option value="">Müştəri seçin</option>'+customers.map(x=>`<option value="${x.id}">${esc(x.name)}${x.phone?" — "+esc(x.phone):""}</option>`).join("");
+ $('stockBody').innerHTML=cachedStockRows.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${money(x.quantity)}</td><td>${esc(products.find(p=>p.id===x.product_id)?.unit||"")}</td></tr>`).join("");
+}
+function printQueuedSale(q,w){if(!w)return;const rows=q.lines.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td>${esc(products.find(p=>p.id===x.product_id)?.code||"")}</td><td>${money(x.quantity)}</td><td>${money(x.price)}</td><td>${money(x.quantity*x.price)}</td></tr>`).join("");w.document.open();w.document.write(`<!doctype html><html lang="az"><meta charset="utf-8"><title>MAL SATIŞ QAİMƏSİ</title><style>body{font:14px Arial;padding:24px}h2{text-align:center}table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:8px;text-align:left}.r{text-align:right}</style><h2>TOPDANSATIŞ — MAL SATIŞ QAİMƏSİ</h2><p>Qaimə №: ${esc(q.invoice_number||"—")}<br>Tarix: ${esc(q.sale_date)}<br>Avtomobil: ${esc(activeVehicle()?.name||"")}<br>Müştəri: ${esc(q.customer_name)}<br>Telefon: ${esc(q.customer_phone||"")}<br>Ünvan: ${esc(q.customer_address||"")}</p><table><thead><tr><th>№</th><th>Mal</th><th>Kod</th><th>Miqdar</th><th>Qiymət</th><th>Məbləğ</th></tr></thead><tbody>${rows}</tbody></table><h3 class="r">Yekun: ${money(q.total)} AZN</h3><p>Ödənilib: ${money(q.paid_amount)} AZN<br>Qalıq borc: ${money(q.balance_due)} AZN</p><p>Qeyd: Bu qaimə offline yaradılıb; serverə sinxronizasiya gözləyir.</p><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></html>`);w.document.close()}
+
 function say(id,t,ok=false){$(id).textContent=t;$(id).style.color=ok?"#15803d":"#b91c1c"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function activeVehicle(){return vehicles.find(v=>v.id===vehicleId)}
 function showPage(id){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden")}
-function setVehicle(){vehicleId=$("vehicleSelect").value;saleCostLots=[];saleCostProductId="";if($("saleProduct").value)loadSaleCostLots($("saleProduct").value).catch(e=>{$("saleCostPreview").textContent="Alış maya dəyəri yüklənmədi: "+e.message});refreshAll()}
+function setVehicle(){vehicleId=$("vehicleSelect").value;saleCostLots=[];saleCostProductId="";if(offlineSnapshot)offlineSnapshot.vehicleId=vehicleId;if($("saleProduct").value)loadSaleCostLots($("saleProduct").value).catch(e=>{$("saleCostPreview").textContent="Alış maya dəyəri yüklənmədi: "+e.message});refreshAll()}
 async function run(q){const {data,error}=await q;if(error)throw error;return data}
 async function login(){say("loginMsg","Giriş yoxlanılır...");$("loginBtn").disabled=true;try{let {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await enter(data.user)}catch(e){say("loginMsg",e.message)}finally{$("loginBtn").disabled=false}}
-async function enter(u){user=u;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=u.email||"İstifadəçi";await loadVehicles();$("buyDate").value=$("saleDate").value=$("eDate").value=today();$("vehicleSelect").onchange=setVehicle;await refreshAll()}
+async function enter(u){user=u;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=u.email||"İstifadəçi";$("buyDate").value=$("saleDate").value=$("eDate").value=today();$("vehicleSelect").onchange=setVehicle;updateNetStatus();if(!navigator.onLine){if(!restoreOfflineSnapshot())throw Error("Offline istifadə üçün əvvəlcə internetlə daxil olub məlumatları bir dəfə yükləməlisiniz.");return}try{await loadVehicles();await refreshAll()}catch(e){if(!restoreOfflineSnapshot())throw e;say("stockMsg","Serverə qoşulmaq mümkün olmadı. Son saxlanmış məlumatlarla offline rejim açıldı.")}}
 async function loadVehicles(){vehicles=await run(db.from("ts2_vehicles").select("*").eq("user_id",user.id).eq("is_active",true).order("created_at"));if(!vehicles.length){say("stockMsg","Davam etmək üçün avtomobil yaradın.");$("vehicleSelect").innerHTML="";vehicleId="";return} $("vehicleSelect").innerHTML=vehicles.map(v=>`<option value="${v.id}">${esc(v.name)}${v.plate_number?" — "+esc(v.plate_number):""}</option>`).join("");if(!vehicles.some(v=>v.id===vehicleId))vehicleId=vehicles[0].id;$("vehicleSelect").value=vehicleId}
-async function refreshAll(){if(!vehicleId)return;await Promise.all([loadProducts(),loadSuppliers(),loadCustomers(),loadStock(),loadPurchases(),loadSales(),loadExpenses(),loadDebts()])}
+async function refreshAll(){if(!vehicleId)return;if(!navigator.onLine){if(!offlineSnapshot)restoreOfflineSnapshot();return}await Promise.all([loadProducts(),loadSuppliers(),loadCustomers(),loadStock(),loadPurchases(),loadSales(),loadExpenses(),loadDebts()]);try{const lots=await run(db.from("ts2_stock_lots").select("id,product_id,remaining_quantity,unit_cost,created_at").eq("user_id",user.id).eq("vehicle_id",vehicleId).gt("remaining_quantity",0).order("created_at").order("id"));offlineSnapshot={...(offlineSnapshot||{}),lots}}catch(e){console.warn("FIFO offline keşi yenilənmədi",e)}saveOfflineSnapshot()}
 $("loginBtn").onclick=login;$("password").onkeydown=e=>{if(e.key==="Enter")login()};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 $("addVehicleBtn").onclick=async()=>{let name=prompt("Avtomobilin adı:");if(!name||!name.trim())return;let plate=prompt("Dövlət nömrəsi (istəyə bağlı):")||"";try{let v=await run(db.from("ts2_vehicles").insert({user_id:user.id,name:name.trim(),plate_number:plate.trim(),is_active:true}).select().single());vehicles.push(v);await loadVehicles();await refreshAll()}catch(e){alert(e.message)}};
@@ -62,7 +79,7 @@ async function loadSuppliers(){suppliers=await run(db.from("ts2_suppliers").sele
 $("saveSupplier").onclick=async()=>{let name=$("sName").value.trim();if(!name)return say("sMsg","Ad daxil edin.");try{await run(db.from("ts2_suppliers").insert({user_id:user.id,name,phone:$("sPhone").value.trim(),address:$("sAddress").value.trim(),note:$("sNote").value.trim()}));["sName","sPhone","sAddress","sNote"].forEach(x=>$(x).value="");say("sMsg","Təchizatçı əlavə edildi.",true);await loadSuppliers()}catch(e){say("sMsg",e.message)}};
 async function loadCustomers(){customers=await run(db.from("ts2_customers").select("*").eq("user_id",user.id).eq("is_active",true).order("name"));$("saleCustomer").innerHTML='<option value="">Müştəri seçin</option>'+customers.map(c=>`<option value="${c.id}">${esc(c.name)}${c.phone?" — "+esc(c.phone):""}</option>`).join("");$("customersBody").innerHTML=customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone||"")}</td><td>${esc(c.address||"")}</td><td>${esc(c.note||"")}</td></tr>`).join("")||'<tr><td colspan="4">Müştəri əlavə edilməyib.</td></tr>'}
 $("saveCustomer").onclick=async()=>{let name=$("cName").value.trim();if(!name)return say("cMsg","Müştərinin adını daxil edin.");try{await run(db.from("ts2_customers").insert({user_id:user.id,name,phone:$("cPhone").value.trim(),address:$("cAddress").value.trim(),note:$("cNote").value.trim()}));["cName","cPhone","cAddress","cNote"].forEach(id=>$(id).value="");say("cMsg","Müştəri yadda saxlanıldı.",true);await loadCustomers()}catch(e){say("cMsg",e.message)}};
-async function loadStock(){let d=await run(db.from("ts2_vehicle_stock_view").select("product_id,product_name,quantity").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("product_name"));$("stockBody").innerHTML=d.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${money(x.quantity)}</td><td>${esc(products.find(p=>p.id===x.product_id)?.unit||"")}</td></tr>`).join("")||'<tr><td colspan="3">Bu avtomobildə mal qalığı yoxdur.</td></tr>'}
+async function loadStock(){let d=await run(db.from("ts2_vehicle_stock_view").select("product_id,product_name,quantity").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("product_name"));cachedStockRows=d||[];$("stockBody").innerHTML=d.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${money(x.quantity)}</td><td>${esc(products.find(p=>p.id===x.product_id)?.unit||"")}</td></tr>`).join("")||'<tr><td colspan="3">Bu avtomobildə mal qalığı yoxdur.</td></tr>'}
 function fifoCostEstimate(lots,quantity){
  let need=Number(quantity)||0,cost=0,available=0,firstCost=null;
  for(const lot of lots){
@@ -78,9 +95,22 @@ function fifoCostEstimate(lots,quantity){
  const enough=left<=0.0000001;
  return {available,cost:enough?cost:null,unitCost:enough&&need>0?cost/need:firstCost,shortage:Math.max(0,left)};
 }
+// Eyni satışda eyni mal bir neçə sətirdə seçilərsə, əvvəlki sətirlərin
+// rezerv etdiyi FIFO partiyalarını növbəti sətirin ilkin hesabından çıx.
+function remainingPreviewLots(productId){
+ const lots=saleCostLots.map(x=>({...x,remaining_quantity:Number(x.remaining_quantity)||0}));
+ for(const line of saleLines.filter(x=>x.product_id===productId)){
+  let left=Number(line.quantity)||0;for(const lot of lots){if(left<=0)break;const take=Math.min(left,lot.remaining_quantity);lot.remaining_quantity-=take;left-=take;}
+ }
+ for(const queued of readQueue().filter(x=>x.vehicle_id===vehicleId&&x.status==="pending"))for(const line of queued.lines.filter(x=>x.product_id===productId)){
+  let left=Number(line.quantity)||0;for(const lot of lots){if(left<=0)break;const take=Math.min(left,lot.remaining_quantity);lot.remaining_quantity-=take;left-=take;}
+ }
+ return lots;
+}
 async function loadSaleCostLots(productId){
  saleCostProductId=productId;saleCostLots=[];
  if(!productId){updateSaleCostPreview();return}
+ if(!navigator.onLine){const all=offlineSnapshot?.lots||[];saleCostLots=all.filter(x=>x.product_id===productId);if(!saleCostLots.length)throw Error("Bu malın FIFO məlumatı offline keşdə yoxdur. İnternetlə yeniləyin.");updateSaleCostPreview();return}
  $("saleCostPreview").textContent="Alış maya dəyəri yüklənir…";
  const lots=await run(db.from("ts2_stock_lots").select("id,remaining_quantity,unit_cost,created_at").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("product_id",productId).gt("remaining_quantity",0).order("created_at",{ascending:true}).order("id",{ascending:true}));
  if(saleCostProductId!==productId)return;
@@ -91,7 +121,7 @@ function updateSaleCostPreview(){
  const pid=$("saleProduct").value,q=Number($("saleQty").value)||0,price=Number($("salePrice").value)||0;
  if(!pid){$("saleCostPreview").textContent="Mal seçin — FIFO alış maya dəyəri və gözlənilən mənfəət burada görünəcək.";return}
  if(pid!==saleCostProductId){$("saleCostPreview").textContent="Alış maya dəyəri yüklənir…";return}
- const e=fifoCostEstimate(saleCostLots,q),fmt=n=>money(n)+" AZN";
+ const e=fifoCostEstimate(remainingPreviewLots(pid),q),fmt=n=>money(n)+" AZN";
  let lines=[`Anbarda qalıq: ${money(e.available)}`];
  if(e.unitCost!==null)lines.push(`FIFO alış maya dəyəri / vahid: ${fmt(e.unitCost)}`);
  if(q>0){
@@ -103,15 +133,14 @@ function updateSaleCostPreview(){
    lines.push(`Gözlənilən mənfəət: ${fmt(profit)}`);
   }
  }else lines.push("Miqdarı daxil edin — ümumi maya dəyəri və mənfəət hesablanacaq.");
- $("saleCostPreview").textContent=lines.join("\\n");
+ $("saleCostPreview").textContent=lines.join("\n");
 }
 function renderLines(type){
  let arr=type==="buy"?buyLines:saleLines,body=$(type==="buy"?"buyLines":"saleLines");
  if(type==="sale"){
   body.innerHTML=arr.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${money(x.quantity)}</td><td>${money(x.cost_unit)}</td><td>${money(x.price)}</td><td>${money(x.cost_total)}</td><td>${money(x.quantity*x.price)}</td><td>${money(x.quantity*x.price-x.cost_total)}</td><td><button class="danger" data-rm="${type}:${i}">Sil</button></td></tr>`).join("");
   const sale=arr.reduce((a,x)=>a+x.quantity*x.price,0),cost=arr.reduce((a,x)=>a+x.cost_total,0);
-  $("saleTotals").textContent=`Satış cəmi: ${money(sale)} AZN\\nAlış maya dəyəri: ${money(cost)} AZN\\nGözlənilən mənfəət: ${money(sale-cost)} AZN`;
-  $("saleTotal").textContent="Cəmi: "+money(sale)+" AZN";
+  $("saleTotals").textContent=`Satış cəmi: ${money(sale)} AZN\nAlış maya dəyəri: ${money(cost)} AZN\nGözlənilən mənfəət: ${money(sale-cost)} AZN`;
  }else{
   body.innerHTML=arr.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${x.quantity}</td><td>${money(x.price)}</td><td>${money(x.quantity*x.price)}</td><td><button class="danger" data-rm="${type}:${i}">Sil</button></td></tr>`).join("");
   $("buyTotal").textContent="Cəmi: "+money(arr.reduce((a,x)=>a+x.quantity*x.price,0))+" AZN";
@@ -124,8 +153,8 @@ function addLine(type){
  let p=products.find(x=>x.id===pid);
  if(type==="sale"){
   if(pid!==saleCostProductId)return say("saleMsg","Alış maya dəyəri hələ yüklənməyib. Bir az gözləyin.");
-  const e=fifoCostEstimate(saleCostLots,q);
-  if(e.cost===null)return say("saleMsg",`Anbarda kifayət qədər mal yoxdur. Qalıq: ${money(e.available)}, tələb olunur: ${money(q)}.`);
+  const e=fifoCostEstimate(remainingPreviewLots(pid),q);
+  if(e.cost===null)return say("saleMsg",`Anbarda kifayət qədər mal yoxdur. Əvvəlki satış sətrləri nəzərə alınmaqla qalıq: ${money(e.available)}, tələb olunur: ${money(q)}.`);
   saleLines.push({product_id:pid,name:p.name,quantity:q,price,cost_total:e.cost,cost_unit:q?e.cost/q:0});
   $("saleQty").value="";$("salePrice").value="";updateSaleCostPreview();
  }else{
@@ -172,13 +201,42 @@ async function loadPurchases(){
  $("buysBody").querySelectorAll("[data-printbuy]").forEach(b=>b.onclick=()=>printInvoice("purchase",b.dataset.printbuy,null,false));
 }
 
-$("saveSale").onclick=async()=>{if(!vehicleId||!saleLines.length)return say("saleMsg","Ən azı bir mal əlavə edin.");let popup=window.open("about:blank","_blank");try{let total=saleLines.reduce((a,x)=>a+x.quantity*x.price,0),customer=customers.find(c=>c.id===$("saleCustomer").value);if(!customer)throw Error("Müştərini siyahıdan seçin.");let prevRows=await run(db.from("ts2_sales").select("balance_due").eq("user_id",user.id).eq("status","posted").eq("customer_id",customer.id));let priorPayments=await run(db.from("ts2_customer_payments").select("amount").eq("user_id",user.id).eq("customer_name",customer.name));let previousBalance=Math.max(0,prevRows.reduce((n,x)=>n+Number(x.balance_due||0),0)-priorPayments.reduce((n,x)=>n+Number(x.amount||0),0));let h=await run(db.from("ts2_sales").insert({user_id:user.id,vehicle_id:vehicleId,customer_id:customer.id,invoice_number:$("saleInvoice").value.trim(),customer_name:customer.name,customer_phone:customer.phone||"",customer_address:customer.address||"",sale_date:$("saleDate").value||today(),total_amount:total,payment_type:"credit",paid_amount:0,balance_due:total,previous_balance:previousBalance,customer_balance:previousBalance+total,note:$("saleNote").value.trim(),status:"draft"}).select().single());await run(db.from("ts2_sale_items").insert(saleLines.map(x=>({user_id:user.id,sale_id:h.id,product_id:x.product_id,quantity:x.quantity,unit_price:x.price,total_amount:x.quantity*x.price,total_cost:0,profit:0}))));let result=await run(db.rpc("ts2_post_sale",{p_sale_id:h.id}));if(result?.success===false)throw Error(result.message||"Satış təsdiqlənmədi");pendingSale={id:h.id,total,previousBalance,customer,popup};$("confirmedPaid").value=money(total);$("confirmedPayType").value="cash";$("confirmedPayPreview").textContent="Qalıq borc: 0.00 AZN";$("salePaymentModal").classList.remove("hidden");$("saveSale").disabled=true;say("saleMsg","Satış təsdiqləndi. İndi alınan məbləği qeyd et.",true);saleLines=[];renderLines("sale");await refreshAll();}catch(e){if(popup)popup.close();say("saleMsg",e.message)}};
-function updateConfirmedPreview(){if(!pendingSale)return;let paid=Number($("confirmedPaid").value)||0;let due=Math.max(0,pendingSale.total-paid);$("confirmedPayPreview").textContent=`Qaimə: ${money(pendingSale.total)} AZN | Alınan: ${money(paid)} AZN | Borc: ${money(due)} AZN`}
-$("confirmedPaid").addEventListener("input",updateConfirmedPreview);
-async function finishConfirmedSale(paid){if(!pendingSale)return;try{const x=pendingSale;if(!Number.isFinite(paid)||paid<0||paid>x.total)throw Error("Alınan məbləğ 0 ilə qaimənin cəmi arasında olmalıdır.");let type=paid===0?"credit":(paid>=x.total?$("confirmedPayType").value:"mixed");let due=Math.max(0,x.total-paid);let updated=await run(db.from("ts2_sales").update({payment_type:type,paid_amount:paid,balance_due:due,previous_balance:x.previousBalance,customer_balance:x.previousBalance+due}).eq("id",x.id).eq("user_id",user.id).select().single());$("salePaymentModal").classList.add("hidden");$("saveSale").disabled=false;$("saleInvoice").value=$("saleNote").value="";say("saleMsg",`Satış təsdiqləndi. Ödənilib: ${money(paid)} AZN. Borc: ${money(due)} AZN. Qaimə çap olunur.`,true);pendingSale=null;await refreshAll();await printInvoice("sale",x.id,x.popup)}catch(e){say("saleMsg",e.message)}}
+$("saveSale").onclick=async()=>{
+ if(!vehicleId||!saleLines.length)return say("saleMsg","Ən azı bir mal əlavə edin.");
+ const customer=customers.find(c=>c.id===$("saleCustomer").value);if(!customer)return say("saleMsg","Müştərini siyahıdan seçin.");
+ const total=saleLines.reduce((a,x)=>a+x.quantity*x.price,0),popup=window.open("about:blank","_blank");
+ if(!navigator.onLine){
+  try{const id=uuid(),lines=saleLines.map(x=>({...x,id:uuid()}));const dueBefore=(typeof debtLedger!=="undefined"?debtLedger.find(x=>x.customer_id===customer.id)?.due:0)||0;
+   pendingSale={offline:true,id,total,previousBalance:Number(dueBefore)||0,customer,popup,lines,vehicle_id:vehicleId,invoice_number:$('saleInvoice').value.trim(),sale_date:$('saleDate').value||today(),note:$('saleNote').value.trim()};
+   $('confirmedPaid').value=money(total);$('confirmedPayType').value='cash';$('confirmedPayPreview').textContent=`Qaimə: ${money(total)} AZN | Ödənilib: ${money(total)} AZN | Borc: 0.00 AZN`;$('salePaymentModal').classList.remove('hidden');$('saveSale').disabled=true;say('saleMsg','Satış telefonda növbəyə alındı. İnternet gələnədək server anbarına və borc uçotuna yazılmayacaq.',true);
+  }catch(e){if(popup)popup.close();say('saleMsg',e.message)}return;
+ }
+ try{let prevRows=await run(db.from("ts2_sales").select("balance_due").eq("user_id",user.id).eq("status","posted").eq("customer_id",customer.id).eq("vehicle_id",vehicleId));let priorPayments=await run(db.from("ts2_customer_payments").select("amount").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("customer_name",customer.name));let previousBalance=Math.max(0,prevRows.reduce((n,x)=>n+Number(x.balance_due||0),0)-priorPayments.reduce((n,x)=>n+Number(x.amount||0),0));let h=await run(db.from("ts2_sales").insert({user_id:user.id,vehicle_id:vehicleId,customer_id:customer.id,invoice_number:$('saleInvoice').value.trim(),customer_name:customer.name,customer_phone:customer.phone||"",customer_address:customer.address||"",sale_date:$('saleDate').value||today(),total_amount:total,payment_type:"credit",paid_amount:0,balance_due:total,previous_balance:previousBalance,customer_balance:previousBalance+total,note:$('saleNote').value.trim(),status:"draft"}).select().single());await run(db.from("ts2_sale_items").insert(saleLines.map(x=>({user_id:user.id,sale_id:h.id,product_id:x.product_id,quantity:x.quantity,unit_price:x.price,total_amount:x.quantity*x.price,total_cost:0,profit:0}))));let result=await run(db.rpc("ts2_post_sale",{p_sale_id:h.id}));if(result?.success===false)throw Error(result.message||"Satış təsdiqlənmədi");pendingSale={id:h.id,total,previousBalance,customer,popup};$('confirmedPaid').value=money(total);$('confirmedPayType').value="cash";$('confirmedPayPreview').textContent="Qalıq borc: 0.00 AZN";$('salePaymentModal').classList.remove("hidden");$('saveSale').disabled=true;say("saleMsg","Satış təsdiqləndi. İndi alınan məbləği qeyd et.",true);saleLines=[];renderLines("sale");await refreshAll();
+ }catch(e){if(popup)popup.close();say("saleMsg",e.message)}
+};
+function updateConfirmedPreview(){if(!pendingSale)return;let paid=Number($('confirmedPaid').value)||0;let due=Math.max(0,pendingSale.total-paid);$('confirmedPayPreview').textContent=`Qaimə: ${money(pendingSale.total)} AZN | Alınan: ${money(paid)} AZN | Borc: ${money(due)} AZN`}
+$('confirmedPaid').addEventListener("input",updateConfirmedPreview);
+async function finishConfirmedSale(paid){if(!pendingSale)return;try{const x=pendingSale;if(!Number.isFinite(paid)||paid<0||paid>x.total)throw Error("Alınan məbləğ 0 ilə qaimənin cəmi arasında olmalıdır.");let type=paid===0?"credit":(paid>=x.total?$('confirmedPayType').value:"mixed");let due=Math.max(0,x.total-paid);
+ if(x.offline){const q=readQueue();q.push({id:x.id,operation_id:uuid(),user_id:user.id,vehicle_id:x.vehicle_id,customer_id:x.customer.id,customer_name:x.customer.name,customer_phone:x.customer.phone||"",customer_address:x.customer.address||"",invoice_number:x.invoice_number,sale_date:x.sale_date,total:x.total,previous_balance:x.previousBalance,payment_type:type,paid_amount:paid,balance_due:due,customer_balance:x.previousBalance+due,note:x.note,status:"pending",lines:x.lines});writeQueue(q);$('salePaymentModal').classList.add("hidden");$('saveSale').disabled=false;$('saleInvoice').value=$('saleNote').value="";saleLines=[];renderLines("sale");say("saleMsg","Offline satış saxlanıldı. İnternet gələndə 'Növbəni sinxronlaşdır' düyməsi ilə serverə göndəriləcək.",true);if(x.popup)printQueuedSale(q[q.length-1],x.popup);pendingSale=null;return;}
+ await run(db.from("ts2_sales").update({payment_type:type,paid_amount:paid,balance_due:due,previous_balance:x.previousBalance,customer_balance:x.previousBalance+due}).eq("id",x.id).eq("user_id",user.id).select().single());$('salePaymentModal').classList.add("hidden");$('saveSale').disabled=false;$('saleInvoice').value=$('saleNote').value="";say("saleMsg",`Satış təsdiqləndi. Ödənilib: ${money(paid)} AZN. Borc: ${money(due)} AZN. Qaimə çap olunur.`,true);pendingSale=null;await refreshAll();await printInvoice("sale",x.id,x.popup)
+ }catch(e){say("saleMsg",e.message)}}
 $("confirmPaymentPrint").onclick=()=>finishConfirmedSale(Number($("confirmedPaid").value));
 $("skipPaymentPrint").onclick=()=>finishConfirmedSale(0);
+async function syncOfflineQueue(){if(!navigator.onLine||!db)return updateNetStatus();if(!user)return;const queue=readQueue();if(!queue.length)return updateNetStatus();$('syncNow').disabled=true;say('salesMsg',`Sinxronizasiya başlayır: ${queue.length} satış...`,true);let remaining=[...queue],done=0;
+ for(const q of queue){try{
+  const header={id:q.id,user_id:q.user_id,vehicle_id:q.vehicle_id,customer_id:q.customer_id,invoice_number:q.invoice_number,customer_name:q.customer_name,customer_phone:q.customer_phone,customer_address:q.customer_address,sale_date:q.sale_date,total_amount:q.total,payment_type:'credit',paid_amount:0,balance_due:q.total,previous_balance:q.previousBalance,customer_balance:q.previousBalance+q.total,note:q.note,status:'draft'};
+  await run(db.from('ts2_sales').upsert(header,{onConflict:'id',ignoreDuplicates:true}));
+  const existing=await run(db.from('ts2_sales').select('id,status').eq('id',q.id).eq('user_id',user.id).single());
+  const rows=q.lines.map(x=>({id:x.id,user_id:user.id,sale_id:q.id,product_id:x.product_id,quantity:x.quantity,unit_price:x.price,total_amount:x.quantity*x.price,total_cost:0,profit:0}));
+  await run(db.from('ts2_sale_items').upsert(rows,{onConflict:'id',ignoreDuplicates:true}));
+  if(existing.status!=='posted'){const r=await run(db.rpc('ts2_post_sale',{p_sale_id:q.id}));if(r?.success===false)throw Error(r.message||'Satış serverdə təsdiqlənmədi')}
+  await run(db.from('ts2_sales').update({payment_type:q.payment_type,paid_amount:q.paid_amount,balance_due:q.balance_due,previous_balance:q.previousBalance,customer_balance:q.customer_balance}).eq('id',q.id).eq('user_id',user.id));
+  remaining=remaining.filter(x=>x.id!==q.id);writeQueue(remaining);done++;
+ }catch(e){q.last_error=e.message;remaining=remaining.map(x=>x.id===q.id?q:x);writeQueue(remaining);say('salesMsg',`Sinxronizasiya ${done} satışdan sonra dayandı. Qalan satış silinməyib. Xəta: ${e.message}`);break}}
+ if(done){say('salesMsg',`${done} satış serverə köçürüldü. Anbar və borc uçotu yeniləndi.`,true);await refreshAll()}updateNetStatus();}
+$('syncNow').onclick=syncOfflineQueue;
 async function loadSales(){
+ if(!navigator.onLine||!db){const queued=readQueue().filter(x=>x.vehicle_id===vehicleId);$("salesBody").innerHTML=queued.map(x=>`<tr><td>${esc(x.invoice_number||"—")}</td><td>${esc(x.sale_date)}</td><td>${esc(x.customer_name)}</td><td>${money(x.total)}</td><td>—</td><td>—</td><td>Offline növbə</td><td><button class="secondary" data-queueprint="${x.id}">Qaiməni çap et</button></td></tr>`).join("")||'<tr><td colspan="8">Offline növbədə satış yoxdur.</td></tr>';$ ("salesBody").querySelectorAll("[data-queueprint]").forEach(b=>b.onclick=()=>{const q=readQueue().find(x=>x.id===b.dataset.queueprint);if(q){const w=window.open("about:blank","_blank");if(w)printQueuedSale(q,w)}});return}
  const d=await run(db.from("ts2_sales").select("id,invoice_number,sale_date,customer_name,total_amount,profit,status").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("created_at",{ascending:false}));
  const ids=d.map(x=>x.id);
  const itemRows=ids.length?await run(db.from("ts2_sale_items").select("sale_id,quantity,unit_price,total_amount,total_cost,profit").eq("user_id",user.id).in("sale_id",ids)):[];
@@ -192,7 +250,12 @@ async function loadSales(){
  $("salesBody").innerHTML=d.map(x=>{
   const a=totals.get(x.id),costLabel=a&&a.costKnown?money(a.cost):"—",profitLabel=a&&a.profitKnown?money(a.profit):money(x.profit);
   return `<tr><td>${esc(x.invoice_number||"—")}</td><td>${esc(x.sale_date)}</td><td>${esc(x.customer_name)}</td><td>${money(x.total_amount)}</td><td>${costLabel}</td><td>${profitLabel}</td><td>${esc(x.status)}</td><td><button class="secondary" data-internalsale="${x.id}">Daxili qaimə</button> <button class="secondary" data-printsale="${x.id}">Müştəri qaiməsi</button>${x.status==="draft"?` <button data-postsale="${x.id}">Təsdiqlə</button>`:""}</td></tr>`;
- }).join("")||'<tr><td colspan="8">Satış qeydi yoxdur.</td></tr>';
+ }).join("");
+ const queued=readQueue().filter(x=>x.vehicle_id===vehicleId);
+ const queuedHtml=queued.map(x=>`<tr><td>${esc(x.invoice_number||"—")}</td><td>${esc(x.sale_date)}</td><td>${esc(x.customer_name)}</td><td>${money(x.total)}</td><td>—</td><td>—</td><td>Offline növbə</td><td><button class="secondary" data-queueprint="${x.id}">Qaiməni çap et</button></td></tr>`).join("");
+ $("salesBody").innerHTML+=queuedHtml;
+ if(!$ ("salesBody").innerHTML.trim())$("salesBody").innerHTML='<tr><td colspan="8">Satış qeydi yoxdur.</td></tr>';
+ $("salesBody").querySelectorAll("[data-queueprint]").forEach(b=>b.onclick=()=>{const q=readQueue().find(x=>x.id===b.dataset.queueprint);if(q){const w=window.open("about:blank","_blank");if(w)printQueuedSale(q,w)}});
  $("salesBody").querySelectorAll("[data-postsale]").forEach(b=>b.onclick=()=>postSale(b.dataset.postsale));
  $("salesBody").querySelectorAll("[data-printsale]").forEach(b=>b.onclick=()=>printInvoice("sale",b.dataset.printsale));
  $("salesBody").querySelectorAll("[data-internalsale]").forEach(b=>b.onclick=()=>viewSaleInternal(b.dataset.internalsale));
@@ -233,7 +296,7 @@ async function printInvoice(type,id,providedWindow,autoPrint=true){
  try{
   const isBuy=type==="purchase",headTable=isBuy?"ts2_purchases":"ts2_sales",itemTable=isBuy?"ts2_purchase_items":"ts2_sale_items",dateField=isBuy?"purchase_date":"sale_date";
   const h=await run(db.from(headTable).select("*").eq("id",id).eq("user_id",user.id).eq("vehicle_id",vehicleId).single());
-  const items=await run(db.from(itemTable).select("*").eq(isBuy?"purchase_id":"sale_id",id).eq("user_id",user.id));
+  const items=await run(db.from(itemTable).select(isBuy?"*":"product_id,quantity,unit_price,total_amount").eq(isBuy?"purchase_id":"sale_id",id).eq("user_id",user.id));
   const ids=[...new Set(items.map(x=>x.product_id))];
   const ps=ids.length?await run(db.from("ts2_products").select("id,name,code,unit").in("id",ids)):[];
   const pmap=Object.fromEntries(ps.map(x=>[x.id,x]));
@@ -247,17 +310,17 @@ async function printInvoice(type,id,providedWindow,autoPrint=true){
  }catch(e){w.close();alert("Qaimə açıla bilmədi: "+e.message)}
 }
 
-function customerKey(x){let phone=String(x.customer_phone||"").trim();return phone?"p:"+phone:"n:"+String(x.customer_name||"").trim().toLocaleLowerCase("az")}
+function customerKey(x){if(x.customer_id)return "c:"+x.customer_id;let phone=String(x.customer_phone||"").trim();return phone?"p:"+phone:"n:"+String(x.customer_name||"").trim().toLocaleLowerCase("az")}
 let debtLedger=[];
 async function loadDebts(){
  try{
   const [sales,payments]=await Promise.all([
-   run(db.from("ts2_sales").select("customer_name,customer_phone,customer_address,total_amount,paid_amount,balance_due,sale_date").eq("user_id",user.id).eq("status","posted").order("sale_date")),
-   run(db.from("ts2_customer_payments").select("customer_name,customer_phone,customer_address,amount,payment_type,payment_date,note").eq("user_id",user.id).order("payment_date",{ascending:false}))
+   run(db.from("ts2_sales").select("customer_id,customer_name,customer_phone,customer_address,total_amount,paid_amount,balance_due,sale_date").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("status","posted").order("sale_date")),
+   run(db.from("ts2_customer_payments").select("customer_id,customer_name,customer_phone,customer_address,amount,payment_type,payment_date,note").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("payment_date",{ascending:false}))
   ]);
   const map=new Map();
-  for(const x of sales){const k=customerKey(x);if(k==="n:")continue;const a=map.get(k)||{key:k,name:x.customer_name||"—",phone:x.customer_phone||"",address:x.customer_address||"",sales:0,invoicePaid:0,due:0};a.name=x.customer_name||a.name;a.phone=x.customer_phone||a.phone;a.address=x.customer_address||a.address;a.sales+=Number(x.total_amount||0);a.invoicePaid+=Number(x.paid_amount||0);a.due+=Number(x.balance_due||0);map.set(k,a)}
-  for(const x of payments){const k=customerKey(x);const a=map.get(k)||{key:k,name:x.customer_name||"—",phone:x.customer_phone||"",address:x.customer_address||"",sales:0,invoicePaid:0,due:0};if(!a.address&&x.customer_address)a.address=x.customer_address;a.due-=Number(x.amount||0);map.set(k,a)}
+  for(const x of sales){const k=x.customer_id?"c:"+x.customer_id:customerKey(x);if(k==="n:")continue;const a=map.get(k)||{key:k,customer_id:x.customer_id||null,name:x.customer_name||"—",phone:x.customer_phone||"",address:x.customer_address||"",sales:0,invoicePaid:0,due:0};a.name=x.customer_name||a.name;a.phone=x.customer_phone||a.phone;a.address=x.customer_address||a.address;a.sales+=Number(x.total_amount||0);a.invoicePaid+=Number(x.paid_amount||0);a.due+=Number(x.balance_due||0);map.set(k,a)}
+  for(const x of payments){const k=x.customer_id?"c:"+x.customer_id:customerKey(x);const a=map.get(k)||{key:k,customer_id:x.customer_id||null,name:x.customer_name||"—",phone:x.customer_phone||"",address:x.customer_address||"",sales:0,invoicePaid:0,due:0};if(!a.address&&x.customer_address)a.address=x.customer_address;a.due-=Number(x.amount||0);map.set(k,a)}
   debtLedger=[...map.values()].map(x=>({...x,due:Math.max(0,x.due)}));
   const q=String($("debtSearch").value||"").trim().toLocaleLowerCase("az");
   const shown=debtLedger.filter(x=>!q||[x.name,x.phone,x.address].some(v=>String(v||"").toLocaleLowerCase("az").includes(q)));
@@ -275,7 +338,7 @@ $("saveDebtPayment").onclick=async()=>{
   if(!c)return say("debtsMsg","Əvvəl müştəri seçin.");
   if(!(amount>0))return say("debtsMsg","Ödəniş məbləğini daxil edin.");
   if(amount>c.due+0.0001)return say("debtsMsg","Ödəniş müştərinin qalıq borcundan çox ola bilməz.");
-  await run(db.from("ts2_customer_payments").insert({user_id:user.id,vehicle_id:vehicleId||null,customer_id:c.id,customer_name:c.name,customer_phone:c.phone||null,customer_address:c.address||null,amount,payment_type:$("debtPayType").value,payment_date:$("debtDate").value||today(),note:$("debtNote").value.trim()}));
+  await run(db.from("ts2_customer_payments").insert({user_id:user.id,vehicle_id:vehicleId||null,customer_id:c.customer_id||null,customer_name:c.name,customer_phone:c.phone||null,customer_address:c.address||null,amount,payment_type:$("debtPayType").value,payment_date:$("debtDate").value||today(),note:$("debtNote").value.trim()}));
   $("debtAmount").value="";$("debtNote").value="";say("debtsMsg","Ödəniş qeydə alındı və müştərinin borcundan çıxıldı.",true);await loadDebts();
  }catch(e){say("debtsMsg",e.message)}
 };
@@ -283,6 +346,6 @@ $("saveExpense").onclick=async()=>{let desc=$("eDesc").value.trim(),amount=Numbe
 async function loadExpenses(){let d=await run(db.from("ts2_expenses").select("*").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("expense_date",{ascending:false}));$("eBody").innerHTML=d.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.description)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td></tr>`).join("")}
 $("loadReport").onclick=async()=>{try{let [p,s,e]=await Promise.all([run(db.from("ts2_purchases").select("total_amount").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("status","posted")),run(db.from("ts2_sales").select("total_amount,profit").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("status","posted")),run(db.from("ts2_expenses").select("amount").eq("user_id",user.id).eq("vehicle_id",vehicleId))]);let sum=(a,k)=>a.reduce((n,x)=>n+Number(x[k]||0),0);$("report").textContent=`Alışlar: ${money(sum(p,"total_amount"))} AZN\nSatışlar: ${money(sum(s,"total_amount"))} AZN\nSatış mənfəəti: ${money(sum(s,"profit"))} AZN\nXərclər: ${money(sum(e,"amount"))} AZN\nXalis nəticə: ${money(sum(s,"profit")-sum(e,"amount"))} AZN`}catch(x){$("report").textContent=x.message}};
 $("refreshStock").onclick=loadStock;$("loadBuys").onclick=loadPurchases;$("loadSales").onclick=loadSales;
-function net(){ $("net").textContent=navigator.onLine?"Onlayn":"İnternet yoxdur — əməliyyatlar üçün bağlantı lazımdır"}window.addEventListener("online",net);window.addEventListener("offline",net);net();
-db.auth.getSession().then(async({data,error})=>{if(error)say("loginMsg",error.message);else if(data.session)try{await enter(data.session.user)}catch(e){say("loginMsg",e.message)}});
+function net(){updateNetStatus();if(navigator.onLine&&readQueue().length)setTimeout(syncOfflineQueue,500)}window.addEventListener("online",net);window.addEventListener("offline",net);net();
+if(db){db.auth.getSession().then(async({data,error})=>{if(error)say("loginMsg",error.message);else if(data.session)try{await enter(data.session.user)}catch(e){say("loginMsg",e.message)}})}else{try{const last=JSON.parse(localStorage.getItem("ts2_offline_last_user")||"null");if(last?.id){user=last;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=(last.email||"İstifadəçi")+" — offline";if(!restoreOfflineSnapshot())throw Error("Offline keş tapılmadı.");say("stockMsg","Supabase bağlantı kitabxanası yüklənməyib. Lokal satışlar saxlanıla bilər; sinxronizasiya üçün internet lazımdır.")}else say("loginMsg","İlk istifadə üçün internetlə açın və daxil olun.")}catch(e){say("loginMsg",e.message)}}
 </script></body></html>
