@@ -1,229 +1,68 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="az">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TopdanSatış 2.0</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#172554;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center}
-main{max-width:1200px;margin:auto;padding:16px}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-button{border:0;border-radius:7px;padding:11px 15px;background:#1d4ed8;color:white;cursor:pointer}
-button:hover{opacity:.85}
-input,select{padding:11px;border:1px solid #cbd5e1;border-radius:7px;width:100%;margin:5px 0 12px}
-.card{background:white;padding:16px;border-radius:10px;margin-bottom:14px;box-shadow:0 2px 8px #0000000a}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.hidden{display:none}
-table{width:100%;border-collapse:collapse}
-td,th{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}
-h2{margin-top:0}
-#message{padding:10px;color:#b91c1c}
-</style>
-</head>
-<body>
-
-<header>
-<strong>TopdanSatış 2.0</strong>
-<span id="userStatus">Offline</span>
-</header>
-
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172033;font:15px Arial,sans-serif}header{background:#172554;color:#fff;padding:16px}main{max-width:1100px;margin:auto;padding:14px}.card{background:white;border:1px solid #dbe2ea;border-radius:12px;padding:15px;margin:12px 0}h2,h3{margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}input,select,textarea,button{font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:8px;width:100%;margin:4px 0}button{background:#1d4ed8;color:white;border:0;font-weight:bold;cursor:pointer}button.secondary{background:#475569}button.danger{background:#b91c1c}.nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.nav button{width:auto}.hidden{display:none!important}.msg{white-space:pre-wrap;margin:8px 0;color:#b91c1c}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e2e8f0;font-size:14px}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}#login{max-width:420px;margin:40px auto}.pill{background:#e2e8f0;padding:7px 10px;border-radius:8px}
+</style></head><body>
+<header><h2>TopdanSatış 2.0</h2><div>Avtomobil üzrə müstəqil mal və maliyyə uçotu</div></header>
 <main>
-
-<section id="login" class="card">
-<h2>Sistemə giriş</h2>
-<input id="email" type="email" placeholder="E-mail">
-<input id="password" type="password" placeholder="Şifrə">
-<button onclick="loginUser()">Daxil ol</button>
-<div id="message"></div>
-</section>
-
-<section id="application" class="hidden">
-
-<nav>
-<button onclick="showPage('dashboard')">Ana səhifə</button>
-<button onclick="showPage('products')">Mallar</button>
-<button onclick="showPage('suppliers')">Təchizatçılar</button>
-<button onclick="showPage('purchases')">Alış</button>
-<button onclick="showPage('sales')">Satış</button>
-<button onclick="showPage('vehicle')">Avtomobil</button>
-<button onclick="showPage('reports')">Hesabatlar</button>
-<button onclick="logoutUser()">Çıxış</button>
-</nav>
-
-<section id="dashboard" class="page">
-<h2>Ümumi vəziyyət</h2>
-<div class="grid">
-<div class="card"><h3>Mallar</h3><strong id="productCount">0</strong></div>
-<div class="card"><h3>Satışlar</h3><strong id="saleCount">0</strong></div>
-<div class="card"><h3>Alışlar</h3><strong id="purchaseCount">0</strong></div>
-<div class="card"><h3>Sinxronizasiya</h3><strong id="syncStatus">Hazır</strong></div>
+<section id="login" class="card"><h3>Giriş</h3><input id="email" type="email" placeholder="E-poçt"><input id="password" type="password" placeholder="Şifrə"><button id="loginBtn">Daxil ol</button><div id="loginMsg" class="msg"></div></section>
+<section id="app" class="hidden">
+<div class="row card"><div><b id="who"></b><div id="net" class="pill"></div></div><div class="row" style="flex:1;max-width:520px"><select id="vehicleSelect"></select><button id="addVehicleBtn" class="secondary">+ Avtomobil</button><button id="logoutBtn" class="secondary">Çıxış</button></div></div>
+<div class="nav">
+<button data-page="stockPage">Anbar</button><button data-page="productsPage">Mallar</button><button data-page="suppliersPage">Təchizatçılar</button><button data-page="purchasePage">Yeni alış</button><button data-page="purchasesPage">Alış tarixçəsi</button><button data-page="salePage">Yeni satış</button><button data-page="salesPage">Satış tarixçəsi</button><button data-page="expensesPage">Xərclər</button><button data-page="reportPage">Hesabat</button>
 </div>
-</section>
-
-<section id="products" class="page hidden">
-<div class="card">
-<h2>Məhsul əlavə et</h2>
-<input id="productName" placeholder="Məhsulun adı">
-<input id="productCode" placeholder="Məhsul kodu">
-<input id="productUnit" placeholder="Ölçü vahidi">
-<button onclick="addProduct()">Yadda saxla</button>
-</div>
-<div class="card">
-<h2>Məhsul siyahısı</h2>
-<div id="productList"></div>
-</div>
-</section>
-
-<section id="suppliers" class="page hidden">
-<div class="card">
-<h2>Təchizatçı əlavə et</h2>
-<input id="supplierName" placeholder="Təchizatçının adı">
-<input id="supplierPhone" placeholder="Telefon">
-<button onclick="addSupplier()">Yadda saxla</button>
-</div>
-<div class="card">
-<h2>Təchizatçılar</h2>
-<div id="supplierList"></div>
-</div>
-</section>
-
-<section id="purchases" class="page hidden">
-<div class="card">
-<h2>Yeni alış</h2>
-<input id="purchaseSupplier" placeholder="Təchizatçı ID">
-<input id="purchaseProduct" placeholder="Məhsul ID">
-<input id="purchaseQty" type="number" placeholder="Miqdar">
-<input id="purchasePrice" type="number" placeholder="Alış qiyməti">
-<button onclick="addPurchase()">Alışı yadda saxla</button>
-</div>
-</section>
-
-<section id="sales" class="page hidden">
-<div class="card">
-<h2>Yeni satış</h2>
-<input id="saleProduct" placeholder="Məhsul ID">
-<input id="saleQty" type="number" placeholder="Miqdar">
-<input id="salePrice" type="number" placeholder="Satış qiyməti">
-<button onclick="addSale()">Satışı yadda saxla</button>
-</div>
-</section>
-
-<section id="vehicle" class="page hidden">
-<div class="card">
-<h2>Avtomobildə olan mallar</h2>
-<p>Avtomobil üzrə mal hərəkəti mövcud anbar məlumatları ilə inteqrasiya edilməlidir.</p>
-<div id="vehicleList"></div>
-</div>
-</section>
-
-<section id="reports" class="page hidden">
-<div class="card">
-<h2>Hesabatlar</h2>
-<div id="reportData"></div>
-</div>
-</section>
-
-</section>
-</main>
-
+<section id="stockPage" class="page card"><h3>Avtomobil anbarı</h3><button id="refreshStock" class="secondary">Yenilə</button><div id="stockMsg" class="msg"></div><div class="tablewrap"><table><thead><tr><th>Mal</th><th>Qalıq</th><th>Vahid</th></tr></thead><tbody id="stockBody"></tbody></table></div></section>
+<section id="productsPage" class="page card hidden"><h3>Mallar</h3><div class="grid"><input id="pName" placeholder="Malın adı"><input id="pCode" placeholder="Mal kodu"><input id="pUnit" placeholder="Vahid (ədəd)"></div><button id="saveProduct">Malı yadda saxla</button><div id="pMsg" class="msg"></div><div class="tablewrap"><table><thead><tr><th>Ad</th><th>Kod</th><th>Vahid</th></tr></thead><tbody id="pBody"></tbody></table></div></section>
+<section id="suppliersPage" class="page card hidden"><h3>Təchizatçılar</h3><div class="grid"><input id="sName" placeholder="Ad"><input id="sPhone" placeholder="Telefon"><input id="sAddress" placeholder="Ünvan"><input id="sNote" placeholder="Qeyd"></div><button id="saveSupplier">Təchizatçını yadda saxla</button><div id="sMsg" class="msg"></div><div class="tablewrap"><table><thead><tr><th>Ad</th><th>Telefon</th><th>Ünvan</th></tr></thead><tbody id="sBody"></tbody></table></div></section>
+<section id="purchasePage" class="page card hidden"><h3>Yeni alış</h3><div class="grid"><select id="buySupplier"></select><input id="buyInvoice" placeholder="Qaimə nömrəsi"><input id="buyDate" type="date"><input id="buyNote" placeholder="Qeyd"></div><hr><div class="grid"><select id="buyProduct"></select><input id="buyQty" type="number" min="0.001" step="0.001" placeholder="Miqdar"><input id="buyCost" type="number" min="0" step="0.0001" placeholder="Vahid alış qiyməti"></div><button id="addBuyLine" class="secondary">Siyahıya əlavə et</button><div class="tablewrap"><table><thead><tr><th>Mal</th><th>Miqdar</th><th>Qiymət</th><th>Məbləğ</th><th></th></tr></thead><tbody id="buyLines"></tbody></table></div><h3 id="buyTotal">Cəmi: 0.00 AZN</h3><button id="saveBuy">Alışı qaralama saxla</button><div id="buyMsg" class="msg"></div></section>
+<section id="purchasesPage" class="page card hidden"><h3>Alış tarixçəsi</h3><button id="loadBuys" class="secondary">Yenilə</button><div id="buysMsg" class="msg"></div><div class="tablewrap"><table><thead><tr><th>Qaimə</th><th>Tarix</th><th>Təchizatçı</th><th>Cəmi</th><th>Status</th><th></th></tr></thead><tbody id="buysBody"></tbody></table></div></section>
+<section id="salePage" class="page card hidden"><h3>Yeni satış</h3><div class="grid"><input id="saleInvoice" placeholder="Qaimə nömrəsi"><input id="saleCustomer" placeholder="Müştəri"><input id="saleDate" type="date"><input id="saleNote" placeholder="Qeyd"></div><hr><div class="grid"><select id="saleProduct"></select><input id="saleQty" type="number" min="0.001" step="0.001" placeholder="Miqdar"><input id="salePrice" type="number" min="0" step="0.0001" placeholder="Vahid satış qiyməti"></div><button id="addSaleLine" class="secondary">Siyahıya əlavə et</button><div class="tablewrap"><table><thead><tr><th>Mal</th><th>Miqdar</th><th>Qiymət</th><th>Məbləğ</th><th></th></tr></thead><tbody id="saleLines"></tbody></table></div><h3 id="saleTotal">Cəmi: 0.00 AZN</h3><button id="saveSale">Satışı qaralama saxla</button><div id="saleMsg" class="msg"></div></section>
+<section id="salesPage" class="page card hidden"><h3>Satış tarixçəsi</h3><button id="loadSales" class="secondary">Yenilə</button><div id="salesMsg" class="msg"></div><div class="tablewrap"><table><thead><tr><th>Qaimə</th><th>Tarix</th><th>Müştəri</th><th>Cəmi</th><th>Mənfəət</th><th>Status</th><th></th></tr></thead><tbody id="salesBody"></tbody></table></div></section>
+<section id="expensesPage" class="page card hidden"><h3>Xərclər</h3><div class="grid"><input id="eDesc" placeholder="Xərcin adı"><input id="eAmount" type="number" min="0.01" step="0.01" placeholder="Məbləğ"><input id="eDate" type="date"><input id="eCategory" placeholder="Kateqoriya"></div><button id="saveExpense">Xərci yadda saxla</button><div id="eMsg" class="msg"></div><div class="tablewrap"><table><thead><tr><th>Tarix</th><th>Açıqlama</th><th>Kateqoriya</th><th>Məbləğ</th></tr></thead><tbody id="eBody"></tbody></table></div></section>
+<section id="reportPage" class="page card hidden"><h3>Seçilmiş avtomobil üzrə hesabat</h3><button id="loadReport" class="secondary">Hesabla</button><div id="report" class="msg"></div></section>
+</section></main>
 <script>
-const db = window.supabase.createClient(
-  'https://fcayojxpocfbxfkdksmu.supabase.co',
-  'sb_publishable_...'
-);
-
-let online = navigator.onLine;
-
-function showMessage(message){
-document.getElementById('message').textContent=message;
-}
-
-function showPage(id){
-document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-}
-
-async function loginUser(){
-const email=document.getElementById('email').value;
-const password=document.getElementById('password').value;
-const {data,error}=await db.auth.signInWithPassword({email,password});
-if(error)return showMessage(error.message);
-document.getElementById('login').classList.add('hidden');
-document.getElementById('application').classList.remove('hidden');
-await loadData();
-}
-
-async function logoutUser(){
-await db.auth.signOut();
-location.reload();
-}
-
-async function addProduct(){
-const name=document.getElementById('productName').value.trim();
-const code=document.getElementById('productCode').value.trim();
-const unit=document.getElementById('productUnit').value.trim();
-if(!name||!code)return alert('Məhsul adı və kodu lazımdır');
-const {error}=await db.from('products').insert({name,code,unit});
-if(error)return alert(error.message);
-alert('Məhsul əlavə edildi');
-loadData();
-}
-
-async function addSupplier(){
-const name=document.getElementById('supplierName').value.trim();
-const phone=document.getElementById('supplierPhone').value.trim();
-if(!name)return alert('Təchizatçı adı daxil edin');
-const {error}=await db.from('suppliers').insert({name,phone});
-if(error)return alert(error.message);
-alert('Təchizatçı əlavə edildi');
-}
-
-async function addPurchase(){
-alert('Alışın serverdə təhlükəsiz qeydiyyatı üçün mövcud sync_post_purchase funksiyasının dəqiq parametrləri inteqrasiya edilməlidir.');
-}
-
-async function addSale(){
-alert('Satışın FIFO və offline növbəsi ilə qeydiyyatı üçün mövcud sync_post_sale funksiyasının dəqiq parametrləri inteqrasiya edilməlidir.');
-}
-
-async function loadData(){
-const {data:products}=await db.from('products').select('*');
-const {data:suppliers}=await db.from('suppliers').select('*');
-document.getElementById('productCount').textContent=products?.length||0;
-document.getElementById('productList').innerHTML=(products||[]).map(p=>
-`<p>${escapeHTML(p.name||'')} — ${escapeHTML(p.code||'')}</p>`
-).join('');
-document.getElementById('supplierList').innerHTML=(suppliers||[]).map(s=>
-`<p>${escapeHTML(s.name||'')} — ${escapeHTML(s.phone||'')}</p>`
-).join('');
-}
-
-function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({
-'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-}[c]));
-}
-
-function updateConnection(){
-online=navigator.onLine;
-document.getElementById('userStatus').textContent=online?'Online':'Offline';
-}
-
-window.addEventListener('online',updateConnection);
-window.addEventListener('offline',updateConnection);
-updateConnection();
-
-db.auth.onAuthStateChange((event,session)=>{
-if(session){
-document.getElementById('login').classList.add('hidden');
-document.getElementById('application').classList.remove('hidden');
-loadData();
-}
-});
-</script>
-</body>
-</html>
+const SUPABASE_URL="https://fcayojxpocfbxfkdksmu.supabase.co";
+const SUPABASE_KEY="sb_publishable_7otBV4w1r4NeMzV1_urpFA_wAQuqN28";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toFixed(2), today=()=>new Date().toISOString().slice(0,10);
+let user=null,vehicles=[],vehicleId="",products=[],suppliers=[],buyLines=[],saleLines=[];
+function say(id,t,ok=false){$(id).textContent=t;$(id).style.color=ok?"#15803d":"#b91c1c"}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function activeVehicle(){return vehicles.find(v=>v.id===vehicleId)}
+function showPage(id){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden")}
+function setVehicle(){vehicleId=$("vehicleSelect").value;refreshAll()}
+async function run(q){const {data,error}=await q;if(error)throw error;return data}
+async function login(){say("loginMsg","Giriş yoxlanılır...");$("loginBtn").disabled=true;try{let {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await enter(data.user)}catch(e){say("loginMsg",e.message)}finally{$("loginBtn").disabled=false}}
+async function enter(u){user=u;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=u.email||"İstifadəçi";await loadVehicles();$("buyDate").value=$("saleDate").value=$("eDate").value=today();$("vehicleSelect").onchange=setVehicle;await refreshAll()}
+async function loadVehicles(){vehicles=await run(db.from("ts2_vehicles").select("*").eq("user_id",user.id).eq("is_active",true).order("created_at"));if(!vehicles.length){say("stockMsg","Davam etmək üçün avtomobil yaradın.");$("vehicleSelect").innerHTML="";vehicleId="";return} $("vehicleSelect").innerHTML=vehicles.map(v=>`<option value="${v.id}">${esc(v.name)}${v.plate_number?" — "+esc(v.plate_number):""}</option>`).join("");if(!vehicles.some(v=>v.id===vehicleId))vehicleId=vehicles[0].id;$("vehicleSelect").value=vehicleId}
+async function refreshAll(){if(!vehicleId)return;await Promise.all([loadProducts(),loadSuppliers(),loadStock(),loadPurchases(),loadSales(),loadExpenses()])}
+$("loginBtn").onclick=login;$("password").onkeydown=e=>{if(e.key==="Enter")login()};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
+$("addVehicleBtn").onclick=async()=>{let name=prompt("Avtomobilin adı:");if(!name||!name.trim())return;let plate=prompt("Dövlət nömrəsi (istəyə bağlı):")||"";try{let v=await run(db.from("ts2_vehicles").insert({user_id:user.id,name:name.trim(),plate_number:plate.trim(),is_active:true}).select().single());vehicles.push(v);await loadVehicles();await refreshAll()}catch(e){alert(e.message)}};
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+async function loadProducts(){products=await run(db.from("ts2_products").select("*").eq("user_id",user.id).eq("is_active",true).order("name"));$("pBody").innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td>${esc(p.unit)}</td></tr>`).join("");let opts='<option value="">Mal seçin</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.code)})</option>`).join("");$("buyProduct").innerHTML=opts;$("saleProduct").innerHTML=opts}
+$("saveProduct").onclick=async()=>{let name=$("pName").value.trim(),code=$("pCode").value.trim();if(!name||!code)return say("pMsg","Malın adı və kodu vacibdir.");try{await run(db.from("ts2_products").insert({user_id:user.id,name,code,unit:$("pUnit").value.trim()||"ədəd"}));["pName","pCode","pUnit"].forEach(x=>$(x).value="");say("pMsg","Mal əlavə edildi.",true);await loadProducts()}catch(e){say("pMsg",e.message)}};
+async function loadSuppliers(){suppliers=await run(db.from("ts2_suppliers").select("*").eq("user_id",user.id).order("name"));$("sBody").innerHTML=suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.phone)}</td><td>${esc(s.address)}</td></tr>`).join("");$("buySupplier").innerHTML='<option value="">Təchizatçı seçin</option>'+suppliers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}
+$("saveSupplier").onclick=async()=>{let name=$("sName").value.trim();if(!name)return say("sMsg","Ad daxil edin.");try{await run(db.from("ts2_suppliers").insert({user_id:user.id,name,phone:$("sPhone").value.trim(),address:$("sAddress").value.trim(),note:$("sNote").value.trim()}));["sName","sPhone","sAddress","sNote"].forEach(x=>$(x).value="");say("sMsg","Təchizatçı əlavə edildi.",true);await loadSuppliers()}catch(e){say("sMsg",e.message)}};
+async function loadStock(){let d=await run(db.from("ts2_vehicle_stock_view").select("product_id,product_name,quantity").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("product_name"));$("stockBody").innerHTML=d.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${money(x.quantity)}</td><td>${esc(products.find(p=>p.id===x.product_id)?.unit||"")}</td></tr>`).join("")||'<tr><td colspan="3">Bu avtomobildə mal qalığı yoxdur.</td></tr>'}
+function renderLines(type){let arr=type==="buy"?buyLines:saleLines,body=$(type==="buy"?"buyLines":"saleLines");body.innerHTML=arr.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${x.quantity}</td><td>${money(x.price)}</td><td>${money(x.quantity*x.price)}</td><td><button class="danger" data-rm="${type}:${i}">Sil</button></td></tr>`).join("");$(type==="buy"?"buyTotal":"saleTotal").textContent="Cəmi: "+money(arr.reduce((a,x)=>a+x.quantity*x.price,0))+" AZN";body.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{arr.splice(i,1);renderLines(type)})}
+function addLine(type){let pid=$(type==="buy"?"buyProduct":"saleProduct").value,q=Number($(type==="buy"?"buyQty":"saleQty").value),price=Number($(type==="buy"?"buyCost":"salePrice").value);if(!pid||!(q>0)||!Number.isFinite(price)||price<0)return say(type==="buy"?"buyMsg":"saleMsg","Mal, miqdar və qiyməti düzgün daxil edin.");let p=products.find(x=>x.id===pid);(type==="buy"?buyLines:saleLines).push({product_id:pid,name:p.name,quantity:q,price});$(type==="buy"?"buyQty":"saleQty").value="";$(type==="buy"?"buyCost":"salePrice").value="";renderLines(type)}
+$("addBuyLine").onclick=()=>addLine("buy");$("addSaleLine").onclick=()=>addLine("sale");
+$("saveBuy").onclick=async()=>{if(!vehicleId)return say("buyMsg","Əvvəl avtomobil yaradın.");let supplier_id=$("buySupplier").value;if(!supplier_id||!buyLines.length)return say("buyMsg","Təchizatçı və ən azı bir mal seçin.");try{let total=buyLines.reduce((a,x)=>a+x.quantity*x.price,0);let h=await run(db.from("ts2_purchases").insert({user_id:user.id,vehicle_id:vehicleId,supplier_id,invoice_number:$("buyInvoice").value.trim(),purchase_date:$("buyDate").value||today(),total_amount:total,note:$("buyNote").value.trim(),status:"draft"}).select().single());let rows=buyLines.map(x=>({user_id:user.id,purchase_id:h.id,product_id:x.product_id,quantity:x.quantity,unit_cost:x.price,total_cost:x.quantity*x.price}));await run(db.from("ts2_purchase_items").insert(rows));buyLines=[];renderLines("buy");say("buyMsg","Alış qaralama kimi saxlanıldı. Təsdiqləmək üçün Alış tarixçəsinə keçin.",true);await loadPurchases()}catch(e){say("buyMsg",e.message)}};
+async function loadPurchases(){let d=await run(db.from("ts2_purchases").select("id,invoice_number,purchase_date,total_amount,status,ts2_suppliers(name)").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("created_at",{ascending:false}));$("buysBody").innerHTML=d.map(x=>`<tr><td>${esc(x.invoice_number||"—")}</td><td>${esc(x.purchase_date)}</td><td>${esc(x.ts2_suppliers?.name||"")}</td><td>${money(x.total_amount)}</td><td>${esc(x.status)}</td><td>${x.status==="draft"?`<button data-postbuy="${x.id}">Təsdiqlə</button>`:"—"}</td></tr>`).join("");$("buysBody").querySelectorAll("[data-postbuy]").forEach(b=>b.onclick=()=>postBuy(b.dataset.postbuy))}
+async function postBuy(id){if(!confirm("Alışı təsdiqləyib bu avtomobilin anbarına əlavə edək?"))return;try{let r=await run(db.rpc("ts2_post_purchase",{p_purchase_id:id}));if(r?.success===false)throw Error(r.message||"Alış təsdiqlənmədi");say("buysMsg","Alış təsdiqləndi.",true);await refreshAll()}catch(e){say("buysMsg",e.message)}}
+$("saveSale").onclick=async()=>{if(!vehicleId||!saleLines.length)return say("saleMsg","Ən azı bir mal əlavə edin.");try{let total=saleLines.reduce((a,x)=>a+x.quantity*x.price,0);let h=await run(db.from("ts2_sales").insert({user_id:user.id,vehicle_id:vehicleId,invoice_number:$("saleInvoice").value.trim(),customer_name:$("saleCustomer").value.trim(),sale_date:$("saleDate").value||today(),total_amount:total,note:$("saleNote").value.trim(),status:"draft"}).select().single());await run(db.from("ts2_sale_items").insert(saleLines.map(x=>({user_id:user.id,sale_id:h.id,product_id:x.product_id,quantity:x.quantity,unit_price:x.price,total_amount:x.quantity*x.price,total_cost:0,profit:0}))));saleLines=[];renderLines("sale");say("saleMsg","Satış qaralama kimi saxlanıldı. Satış tarixçəsindən təsdiqləyin.",true);await loadSales()}catch(e){say("saleMsg",e.message)}};
+async function loadSales(){let d=await run(db.from("ts2_sales").select("id,invoice_number,sale_date,customer_name,total_amount,profit,status").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("created_at",{ascending:false}));$("salesBody").innerHTML=d.map(x=>`<tr><td>${esc(x.invoice_number||"—")}</td><td>${esc(x.sale_date)}</td><td>${esc(x.customer_name)}</td><td>${money(x.total_amount)}</td><td>${money(x.profit)}</td><td>${esc(x.status)}</td><td>${x.status==="draft"?`<button data-postsale="${x.id}">Təsdiqlə</button>`:"—"}</td></tr>`).join("");$("salesBody").querySelectorAll("[data-postsale]").forEach(b=>b.onclick=()=>postSale(b.dataset.postsale))}
+async function postSale(id){if(!confirm("Satışı təsdiqləyək? Anbar qalığı yalnız uğurlu təsdiqdən sonra azalacaq."))return;try{let r=await run(db.rpc("ts2_post_sale",{p_sale_id:id}));if(r?.success===false)throw Error(r.message||"Satış təsdiqlənmədi");say("salesMsg","Satış təsdiqləndi.",true);await refreshAll()}catch(e){say("salesMsg",e.message)}}
+$("saveExpense").onclick=async()=>{let desc=$("eDesc").value.trim(),amount=Number($("eAmount").value);if(!desc||!(amount>0))return say("eMsg","Açıqlama və düzgün məbləğ daxil edin.");try{await run(db.from("ts2_expenses").insert({user_id:user.id,vehicle_id:vehicleId,description:desc,amount,expense_date:$("eDate").value||today(),category:$("eCategory").value.trim()}));$("eDesc").value=$("eAmount").value=$("eCategory").value="";say("eMsg","Xərc əlavə edildi.",true);await loadExpenses()}catch(e){say("eMsg",e.message)}};
+async function loadExpenses(){let d=await run(db.from("ts2_expenses").select("*").eq("user_id",user.id).eq("vehicle_id",vehicleId).order("expense_date",{ascending:false}));$("eBody").innerHTML=d.map(x=>`<tr><td>${esc(x.expense_date)}</td><td>${esc(x.description)}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td></tr>`).join("")}
+$("loadReport").onclick=async()=>{try{let [p,s,e]=await Promise.all([run(db.from("ts2_purchases").select("total_amount").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("status","posted")),run(db.from("ts2_sales").select("total_amount,profit").eq("user_id",user.id).eq("vehicle_id",vehicleId).eq("status","posted")),run(db.from("ts2_expenses").select("amount").eq("user_id",user.id).eq("vehicle_id",vehicleId))]);let sum=(a,k)=>a.reduce((n,x)=>n+Number(x[k]||0),0);$("report").textContent=`Alışlar: ${money(sum(p,"total_amount"))} AZN\nSatışlar: ${money(sum(s,"total_amount"))} AZN\nSatış mənfəəti: ${money(sum(s,"profit"))} AZN\nXərclər: ${money(sum(e,"amount"))} AZN\nXalis nəticə: ${money(sum(s,"profit")-sum(e,"amount"))} AZN`}catch(x){$("report").textContent=x.message}};
+$("refreshStock").onclick=loadStock;$("loadBuys").onclick=loadPurchases;$("loadSales").onclick=loadSales;
+function net(){ $("net").textContent=navigator.onLine?"Onlayn":"İnternet yoxdur — əməliyyatlar üçün bağlantı lazımdır"}window.addEventListener("online",net);window.addEventListener("offline",net);net();
+db.auth.getSession().then(async({data,error})=>{if(error)say("loginMsg",error.message);else if(data.session)try{await enter(data.session.user)}catch(e){say("loginMsg",e.message)}});
+</script></body></html>
